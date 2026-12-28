@@ -1,9 +1,10 @@
 {
   "manifest_version": 2,
   "name": "单词本 · Wordbook",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": "阅读时收藏单词和短语，按论文管理语境、词形、笔记与复习进度。",
-  "author": "Wordbook contributors, based on Ethereal Style by Polygon",
+  "author": "cheng0713cqk",
+  "homepage_url": "https://github.com/cheng0713cqk/zotero-wordbook#readme",
   "icons": {
     "48": "wordbook.svg",
     "96": "wordbook.svg"
@@ -13,7 +14,7 @@
       "id": "wordbook@local.zotero",
       "strict_min_version": "10.0",
       "strict_max_version": "11.*",
-      "update_url": "https://wordbook.invalid/updates.json"
+      "update_url": "https://github.com/cheng0713cqk/zotero-wordbook/releases/latest/download/updates.json"
     }
   }
 }

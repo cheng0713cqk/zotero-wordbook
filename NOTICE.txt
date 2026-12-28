@@ -1,4 +1,4 @@
-Wordbook 2.1.3, local build. Public distribution pending provenance review.
+Wordbook 2.1.4, local build. Public distribution pending provenance review.
 Bundled Lucide 0.468.0 icons and markdown-it 15.2.2 browser distribution.
 License texts are included in the package. See PROVENANCE.md for scope.
 Changes by Wordbook contributors: independent build, reader and sidebar integration,
@@ -36,3 +36,5 @@ bundled dependencies. See PRIVACY.md. No warranty. The historical license does n
 2.1.3 updates excerpt boundaries, layout migration, current-paper styling,
 review queues, base-form conflicts, dictionary forms and filter status.
 No Ethereal Style XPI is included. The historical attribution above is retained.
+
+2.1.4 sets the maintainer, repository homepage and GitHub release update feed.

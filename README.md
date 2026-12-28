@@ -11,7 +11,9 @@
 
 ## 安装与数据
 
-2.1.3 的插件清单声明支持 Zotero 10 和 11。按下方步骤构建 XPI，在 Zotero 插件管理器中选择「从文件安装插件」。本版不自动更新。
+支持 Zotero 10 和 11。[下载最新正式版](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest)中的 XPI，在 Zotero 插件管理器中选择「从文件安装插件」。
+
+**从 2.1.3 升级需要手动安装一次。** 旧版使用的是占位更新地址。从 2.1.4 起，Zotero 可按插件管理器中的更新设置，从 GitHub 最新正式版检查更新。
 
 升级前请备份 Zotero 数据目录里的 `zotero-wordbook.json`。升级沿用已有词库与设置，请勿同时安装多个副本。
 
@@ -24,6 +26,8 @@
     pwsh -NoProfile -File scripts/build.ps1
 
 安装包位于 dist。如目标文件已存在，请用 -OutputDirectory 指定其他输出目录。Zotero 插件管理器中选择从文件安装 XPI。
+
+发布正式版时，将同一次构建生成的 XPI 与 updates.json 一起上传到对应的 v版本号 Release，并将其设为 Latest。更新清单包含 XPI 的 SHA-256。
 
 ## 功能检查
 在 Zotero 中打开 PDF，检查侧栏、划词、发音、悬停和复习，随后检查管理窗口的筛选、关联和回收站。翻译依赖另装的 Translate for Zotero。AI 仅在配置后使用，详见 PRIVACY.md。

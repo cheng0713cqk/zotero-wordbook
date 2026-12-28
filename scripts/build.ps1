@@ -99,3 +99,20 @@ try {
         Remove-Item -LiteralPath $temporary
     }
 }
+
+# Attach this manifest and its matching XPI to the same stable GitHub release.
+$app = $manifest.applications.zotero
+$repo = 'https://github.com/cheng0713cqk/zotero-wordbook'
+$update = [ordered]@{
+    version = $manifest.version
+    update_link = "$repo/releases/download/v$($manifest.version)/$([IO.Path]::GetFileName($target))"
+    update_hash = 'sha256:' + (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash.ToLowerInvariant()
+    applications = @{ zotero = @{
+        strict_min_version = $app.strict_min_version
+        strict_max_version = $app.strict_max_version
+    }}
+}
+$feed = @{ addons = @{ ($app.id) = @{ updates = @($update) } } }
+$feedPath = Join-Path $output 'updates.json'
+[IO.File]::WriteAllText($feedPath, ($feed | ConvertTo-Json -Depth 10), $utf8)
+Write-Output $feedPath
