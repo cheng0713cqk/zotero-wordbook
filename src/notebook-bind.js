@@ -1,0 +1,1 @@
+Object.assign(VocabularyNotebook.prototype,wbReviewMethods,wbSidebarMethods,wbNavigationMethods,wbFieldMethods,wbEditorMethods,wbMenuMethods,wbPanelSettings);

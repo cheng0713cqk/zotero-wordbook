@@ -1,0 +1,21 @@
+
+.zvb-notebook .zvb-st-pronunciation{--voice:28px;display:inline-grid;grid-template-columns:1fr 16px;align-items:center;flex:0 0 44px;width:44px}
+.zvb-notebook .zvb-st-pronunciation button,.zvb-notebook .zvb-st-action-menu button{
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;min-width:0;max-height:none;
+ margin:0;padding:0;border:0;box-shadow:none;border-radius:6px;cursor:pointer;background:none;
+ color:var(--wb-muted);font:inherit;inline-size:100%;block-size:var(--voice,28px)
+}
+.zvb-notebook .zvb-st-pronunciation-variants>button svg{inline-size:12px;block-size:12px}
+.zvb-notebook :is(.zvb-st-action-menu,.zvb-st-pronunciation) button:is(:hover,:focus-visible){color:var(--fill-primary);background:var(--wb-soft)}
+.zvb-notebook .zvb-st-pronunciation button[aria-pressed=true]{color:var(--wb-blue)}
+.zvb-notebook .zvb-st-action-menu{position:fixed;inline-size:208px;overflow:auto;z-index:10002}
+.zvb-notebook .zvb-st-action-menu button{justify-content:start;gap:8px;padding-inline:8px;min-height:32px;font-size:12px}
+.zvb-st-pronunciation-message{flex:1 0 100%;font-size:11px;color:var(--wb-muted);overflow-wrap:anywhere}
+.zvb-st-loading-dots,.zvb-dots{display:inline-flex;gap:3px}
+.zvb-st-loading-dots span,.zvb-dots i{background:currentColor;border-radius:100%;height:3px;width:3px}
+@media(prefers-reduced-motion:no-preference){
+ .zvb-st-loading-dots span,.zvb-dots i{animation:wb-wait .7s alternate infinite}
+ .zvb-st-loading-dots span:nth-child(2),.zvb-dots i:nth-child(2){animation-delay:.18s}
+ .zvb-st-loading-dots span:nth-child(3){animation-delay:.36s}
+}
+@keyframes wb-wait{from{opacity:.25}to{opacity:1}}

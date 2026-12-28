@@ -1,0 +1,18 @@
+
+.zvb-dictionary-markdown{user-select:text;min-inline-size:0;white-space:normal;overflow-wrap:anywhere;line-height:1.65;color:var(--fill-primary,CanvasText)}
+.zvb-dictionary-markdown :is(p,blockquote,ul,ol,pre,table){margin:0 0 .65em}
+.zvb-dictionary-markdown :is(h1,h2,h3,h4,h5,h6){font-weight:600;line-height:1.4;margin:1em 0 .4em;font-size:1.08em}
+.zvb-dictionary-markdown h1{font-size:1.3em}
+.zvb-dictionary-markdown h2{font-size:1.2em}
+.zvb-dictionary-markdown>:first-child{margin-block-start:0}
+.zvb-dictionary-markdown>:last-child{margin-block-end:0}
+.zvb-dictionary-markdown :is(ul,ol){padding-inline-start:1.65em}
+.zvb-dictionary-markdown li+li{margin-block-start:.28em}
+.zvb-dictionary-markdown blockquote{padding-inline-start:.8em;border-inline-start:3px solid var(--color-border50);color:var(--fill-secondary)}
+.zvb-dictionary-markdown :is(code,pre){background:var(--fill-quinary);border-radius:4px;font: .94em/1.5 monospace;white-space:pre-wrap}
+.zvb-dictionary-markdown pre{padding:.6em}
+.zvb-dictionary-markdown pre code{background:none}
+.zvb-dictionary-markdown table{border-collapse:collapse;inline-size:100%;table-layout:fixed}
+.zvb-dictionary-markdown :is(td,th){border:1px solid var(--color-border50);text-align:start;padding:4px 6px}
+.zvb-dictionary-markdown :is(hr,th){background:var(--fill-quinary)}
+.zvb-dictionary-markdown hr{height:1px;border:0}

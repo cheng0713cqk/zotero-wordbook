@@ -1,0 +1,360 @@
+function openVocabularyRelationPicker(doc,store,entry,readingFor){
+  const {body,close}=layer(doc,"关联词 · "+entry.word,true);
+  body.classList.add("zvb-relation-picker");
+  const search=inputWB(body,"search","");
+  search.placeholder="搜索已收藏的单词或释义";
+  search.setAttribute("aria-label","搜索已收藏的单词或释义");
+  search.style.cssText="width:100%;padding:7px 9px;box-sizing:border-box";
+  const options=lineWB(body);
+  const typeLabel=nodeWB(options,"label","关系类型 ");
+  const type=selectWB(typeLabel,Object.entries(vocabularyRelationTypes),"family");
+  const note=inputWB(body,"text","");
+  note.placeholder="关联说明（可选）";
+  note.setAttribute("aria-label","关联说明");
+  note.maxLength=500;
+  note.style.cssText="width:100%;padding:7px 9px;box-sizing:border-box";
+  const list=nodeWB(body,"div",null,"max-height:40vh;overflow:auto;margin-top:8px");
+  const status=nodeWB(body,"p");
+  status.setAttribute("role","status");
+  const tools=lineWB(body);
+  let chosen,adding=false;
+  const submit=btnWB(tools,"添加关联",async()=>{
+    if(adding||!chosen||!body.isConnected)return;
+    adding=submit.disabled=true;
+    status.textContent="";
+    try{
+      await addVocabularyRelation(store,entry.id,chosen,type.value,note.value);
+      close();
+    }catch(error){
+      status.textContent=error.message;
+    }finally{
+      adding=false;
+      submit.disabled=!chosen;
+    }
+  });
+  btnWB(tools,"取消",close);
+
+  function draw(){
+    const data=store.snapshot();
+    const query=wbKey(search.value);
+    const available=data.entries.filter(item=>item.id!==entry.id&&(wbKey(item.word).includes(query)||wbKey(item.meaning).includes(query)))
+      .sort((a,b)=>a.word.localeCompare(b.word));
+    const shown=available.slice(0,80);
+    if(!shown.some(item=>item.id===chosen))chosen=undefined;
+    submit.disabled=adding||!chosen;
+    list.replaceChildren();
+    if(!shown.length)nodeWB(list,"p","没有匹配的词条");
+    for(const item of shown){
+      const reading=readingFor(item);
+      const button=btnWB(list,item.word,()=>{
+        chosen=item.id;
+        for(const option of list.children)option.setAttribute("aria-pressed",String(option.dataset.id===chosen));
+        submit.disabled=adding;
+      });
+      button.dataset.id=item.id;
+      button.setAttribute("aria-pressed",String(chosen===item.id));
+      button.style.cssText="display:block;width:100%;text-align:start;margin-bottom:4px;padding:6px 9px;border:1px solid #8884;border-radius:6px;background:Canvas;color:CanvasText;cursor:pointer";
+      if(reading.partOfSpeech)nodeWB(button,"small","  "+reading.partOfSpeech);
+      const preview=dictionaryMarkdownPreview(reading.meaning);
+      if(preview)nodeWB(button,"span",preview,"display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:GrayText");
+    }
+    if(available.length>shown.length)nodeWB(list,"small","继续输入关键词以缩小范围。");
+  }
+  nodeWB(body,"style",".zvb-relation-picker button[aria-pressed=true][data-id]{background:light-dark(#e8efff,#243762)!important;border-color:#3974db!important}");
+  search.addEventListener("input",draw);
+  const stop=store.subscribe(draw);
+  close.after=stop;
+  draw();
+  search.focus();
+}
+
+function vocabularyGraphData(data,entry,showAll){
+  const active=new Map(data.entries.filter(item=>item.relationId).map(item=>[item.relationId,item]));
+  const focus=data.entries.find(item=>item.id===entry.id||(entry.relationId&&item.relationId===entry.relationId));
+  const focusId=focus&&(focus.relationId??focus.id);
+  const edges=(data.relations??[]).filter(link=>active.has(link.a)&&active.has(link.b)&&
+    (showAll||link.a===focusId||link.b===focusId));
+  const nodes=new Map();
+  for(const {a,b} of edges){
+    nodes.set(a,active.get(a));
+    nodes.set(b,active.get(b));
+  }
+  if(!showAll&&focus)nodes.set(focusId,focus);
+  return {nodes,edges,focusId};
+}
+
+function layoutVocabularyGraph(graph){
+  const {nodes,edges,focusId}=graph;
+  const neighbors=new Map([...nodes.keys()].map(id=>[id,new Set()]));
+  for(const {a,b} of edges){neighbors.get(a).add(b);neighbors.get(b).add(a);}
+  const sorted=[...nodes.keys()].sort((a,b)=>Number(b===focusId)-Number(a===focusId)||
+    neighbors.get(b).size-neighbors.get(a).size||nodes.get(a).word.localeCompare(nodes.get(b).word));
+  const seen=new Set(),components=[];
+  for(const id of sorted){
+    if(seen.has(id))continue;
+    seen.add(id);
+    const rings=[[id]];
+    for(let level=0;level<rings.length;level++){
+      const next=[];
+      for(const source of rings[level]){
+        for(const target of neighbors.get(source)){
+          if(!seen.has(target)){seen.add(target);next.push(target);}
+        }
+      }
+      if(next.length)rings.push(next);
+    }
+    let radius=0;
+    const points=[];
+    for(const [level,ring] of rings.entries()){
+      if(level)radius=Math.max(radius+118,ring.length*120/(2*Math.PI));
+      ring.forEach((key,index)=>{
+        const angle=index*2*Math.PI/ring.length-Math.PI/2;
+        points.push([key,{x:Math.cos(angle)*radius,y:Math.sin(angle)*radius,degree:neighbors.get(key).size}]);
+      });
+    }
+    const extent=radius+110;
+    components.push({points,extent});
+  }
+  const positions=new Map();
+  if(!components.length)return {positions,width:300,height:220};
+  const columns=Math.ceil(Math.sqrt(components.length));
+  const sizes=Array(columns).fill(0);
+  for(const [index,{extent}] of components.entries())
+    sizes[index%columns]=Math.max(sizes[index%columns],2*extent);
+  let top=0;
+  for(let offset=0;offset<components.length;offset+=columns){
+    let left=0,height=0;
+    for(const [column,{points,extent}] of components.slice(offset,offset+columns).entries()){
+      for(const [key,point] of points)positions.set(key,{...point,x:left+sizes[column]/2+point.x,y:top+extent+point.y});
+      left+=sizes[column];
+      height=Math.max(height,extent*2);
+    }
+    top+=height;
+  }
+  return {positions,width:sizes.reduce((sum,size)=>sum+size,0),height:top};
+}
+
+function vocabularyGraphZoom(view,factor,atX,atY){
+  const width=Math.max(view.minimum,Math.min(view.maximum,view.width*factor));
+  const ratio=width/view.width;
+  return {...view,width,height:view.height*ratio,
+    x:view.x+(view.width-width)*atX,y:view.y+view.height*(1-ratio)*atY};
+}
+
+function openVocabularyGraph(doc,store,entry,readingFor,select){
+  const {body,close}=layer(doc,"关联词图谱",true);
+  body.classList.add("zvb-word-graph");
+  body.parentElement.style.width="min(1000px,96vw)";
+  const win=doc.defaultView;
+  const ns="http://www.w3.org/2000/svg";
+  function svgNode(parent,tag,attributes={},text){
+    const node=doc.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));
+    if(text!==undefined)node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  const colors={family:"#3973c4",confusable:"#ad6128",synonym:"#36826a",antonym:"#a44975",custom:"#7256a1"};
+  nodeWB(body,"style",`
+.zvb-word-graph svg.wbg-canvas{display:block;width:100%;height:min(54vh,540px);min-height:170px;background:light-dark(#f8fafd,#252b34);border:1px solid #8884;border-radius:9px;touch-action:none;cursor:grab}
+.zvb-word-graph svg.wbg-canvas[data-panning]{cursor:grabbing}
+.zvb-word-graph .wbg-target{cursor:pointer;outline:none}
+.zvb-word-graph .wbg-node text{fill:CanvasText;font:14px system-ui;stroke:light-dark(#f8fafd,#252b34);stroke-width:4px;paint-order:stroke;stroke-linejoin:round;user-select:none}
+.zvb-word-graph .wbg-node:is(:hover,:focus-visible) circle{stroke:LinkText;stroke-width:3px}
+.zvb-word-graph .wbg-link-visible{fill:none;stroke-width:2px;opacity:.67;pointer-events:none}
+.zvb-word-graph .wbg-link:is(:hover,:focus-visible) .wbg-link-visible,.zvb-word-graph .wbg-link[data-chosen] .wbg-link-visible{stroke-width:4px;opacity:1}
+.zvb-word-graph .wbg-controls button[aria-pressed=true]{color:light-dark(#225dc0,#a9caff);background:light-dark(#e8efff,#334b70)}
+.zvb-word-graph .wbg-inspector{min-height:57px;padding:8px 0;overflow-wrap:anywhere}
+`);
+  const tools=lineWB(body);tools.className="wbg-controls";
+  let showAll=false,view,scene,pressed,ignoreClick=false;
+  const localButton=btnWB(tools,"当前词",()=>switchMode(false));
+  const allButton=btnWB(tools,"全部关联词",()=>switchMode(true));
+  const zoomOut=btnWB(tools,"−",()=>zoom(1.23,.5,.5));zoomOut.setAttribute("aria-label","缩小");
+  const zoomIn=btnWB(tools,"＋",()=>zoom(.81,.5,.5));zoomIn.setAttribute("aria-label","放大");
+  btnWB(tools,"适合窗口",()=>fit());
+  const svg=svgNode(body,"svg",{class:"wbg-canvas",role:"group","aria-label":"手动词条关联图谱"});
+  const edgeLayer=svgNode(svg,"g"),nodeLayer=svgNode(svg,"g");
+  const legend=lineWB(body);
+  const inspector=nodeWB(body,"div");inspector.className="wbg-inspector";
+  inspector.setAttribute("role","status");
+  const instruction="拖动画布移动，滚轮缩放。点单词跳转，点连线查看关系说明。";
+  let pinnedLink,activeLink;
+  function inspect(title,notes){
+    inspector.replaceChildren();
+    nodeWB(inspector,"strong",title);
+    if(notes)nodeWB(inspector,"div",notes);
+  }
+  function restoreInspector(){
+    if(pinnedLink)inspect(pinnedLink.title,pinnedLink.note);
+    else inspect(scene?.nodes.size?instruction:"没有可显示的关联词。");
+  }
+  function paintView(){
+    if(view)svg.setAttribute("viewBox",[view.x,view.y,view.width,view.height].join(" "));
+  }
+  function fit(){
+    if(!scene)return;
+    const rect=svg.getBoundingClientRect();
+    const ratio=rect.width>0&&rect.height>0?rect.width/rect.height:1.65;
+    const width=Math.max(scene.width,scene.height*ratio,280);
+    const height=width/ratio;
+    view={x:(scene.width-width)/2,y:(scene.height-height)/2,width,height,minimum:Math.min(200,width),maximum:width*5};
+    paintView();
+  }
+  function zoom(factor,atX,atY){
+    if(!view)return;
+    view=vocabularyGraphZoom(view,factor,atX,atY);
+    paintView();
+  }
+  function switchMode(all){
+    showAll=all;
+    draw(true);
+  }
+  function activate(target,run){
+    target.addEventListener("click",event=>{
+      if(ignoreClick)return;
+      event.stopPropagation();
+      run();
+    });
+    target.addEventListener("keydown",event=>{
+      if(event.key!=="Enter"&&event.key!==" ")return;
+      event.preventDefault();event.stopPropagation();
+      run();
+    });
+  }
+  function trackDetails(target,show){
+    target.addEventListener("pointerenter",show);
+    target.addEventListener("pointerleave",restoreInspector);
+    target.addEventListener("focus",show);
+    target.addEventListener("blur",restoreInspector);
+  }
+  function draw(reset){
+    const graph=vocabularyGraphData(store.snapshot(),entry,showAll);
+    const {positions,width,height}=layoutVocabularyGraph(graph);
+    scene={...graph,width,height};
+    pinnedLink=activeLink=undefined;
+    localButton.setAttribute("aria-pressed",String(!showAll));
+    allButton.setAttribute("aria-pressed",String(showAll));
+    edgeLayer.replaceChildren();nodeLayer.replaceChildren();legend.replaceChildren();
+    const byPair=new Map();
+    for(const link of graph.edges){
+      const pair=vocabularyRelationKey(link.a,link.b,"");
+      if(!byPair.has(pair))byPair.set(pair,[]);
+      byPair.get(pair).push(link);
+    }
+    for(const links of byPair.values()){
+      const a=positions.get(links[0].a),b=positions.get(links[0].b);
+      const length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+      for(const [index,link] of links.entries()){
+        const offset=(index-(links.length-1)/2)*26;
+        const cx=(a.x+b.x)/2-(b.y-a.y)/length*offset;
+        const cy=(a.y+b.y)/2+(b.x-a.x)/length*offset;
+        const path=`M ${a.x},${a.y} Q ${cx},${cy} ${b.x},${b.y}`;
+        const title=graph.nodes.get(link.a).word+" ↔ "+graph.nodes.get(link.b).word+" · "+vocabularyRelationTypes[link.type];
+        const target=svgNode(edgeLayer,"g",{class:"wbg-target wbg-link",role:"button",tabindex:0,"aria-label":title});
+        svgNode(target,"path",{d:path,class:"wbg-link-visible",stroke:colors[link.type]});
+        svgNode(target,"path",{d:path,fill:"none",stroke:"transparent","stroke-width":16,"pointer-events":"stroke"});
+        trackDetails(target,()=>inspect(title,link.note||"无补充说明"));
+        activate(target,()=>{
+          activeLink?.removeAttribute("data-chosen");
+          activeLink=target;
+          target.setAttribute("data-chosen","");
+          pinnedLink={title,note:link.note||"无补充说明"};
+          restoreInspector();
+        });
+      }
+    }
+    for(const [id,wordEntry] of graph.nodes){
+      const p=positions.get(id);
+      const target=svgNode(nodeLayer,"g",{class:"wbg-target wbg-node",role:"button",tabindex:0,
+        transform:`translate(${p.x} ${p.y})`,"aria-label":"打开词条 "+wordEntry.word});
+      const radius=id===graph.focusId?14:Math.min(11,7+p.degree);
+      svgNode(target,"circle",{r:radius,fill:id===graph.focusId?"#3272d2":"#647e96",stroke:"Canvas","stroke-width":2});
+      const label=wordEntry.word.length>32?wordEntry.word.slice(0,31)+"…":wordEntry.word;
+      svgNode(target,"text",{"text-anchor":"middle",y:radius+17},label);
+      let preview;
+      trackDetails(target,()=>{
+        if(!preview){
+          const reading=readingFor(wordEntry);
+          preview=dictionaryMarkdownPreview(reading.meaning).slice(0,220)||"暂无释义";
+          if(reading.partOfSpeech)preview=reading.partOfSpeech+" · "+preview;
+        }
+        inspect(wordEntry.word,preview);
+      });
+      activate(target,()=>{close();select(wordEntry.id);});
+    }
+    for(const type of new Set(graph.edges.map(link=>link.type))){
+      const item=nodeWB(legend,"span",null,"display:inline-flex;align-items:center;gap:4px;margin-inline-end:8px");
+      nodeWB(item,"span","●","color:"+colors[type]);
+      nodeWB(item,"small",vocabularyRelationTypes[type]);
+    }
+    restoreInspector();
+    if(reset||!view)fit();
+  }
+  function move(event){
+    if(!pressed||event.pointerId!==pressed.id)return;
+    const dx=event.clientX-pressed.x,dy=event.clientY-pressed.y;
+    if(!pressed.dragging&&Math.hypot(dx,dy)<4)return;
+    pressed.dragging=true;
+    svg.setAttribute("data-panning","");
+    const bounds=svg.getBoundingClientRect();
+    if(!bounds.width||!bounds.height)return;
+    view={...pressed.view,x:pressed.view.x-dx*pressed.view.width/bounds.width,
+      y:pressed.view.y-dy*pressed.view.height/bounds.height};
+    paintView();
+    event.preventDefault();
+  }
+  function release(event){
+    if(!pressed||(event&&event.type!=="blur"&&event.pointerId!==pressed.id))return;
+    ignoreClick=pressed.dragging;
+    pressed=undefined;
+    svg.removeAttribute("data-panning");
+    win.removeEventListener("pointermove",move,true);
+    win.removeEventListener("pointerup",release,true);
+    win.removeEventListener("pointercancel",release,true);
+    win.removeEventListener("blur",release);
+  }
+  svg.addEventListener("pointerdown",event=>{
+    if(event.button!==0||!view||pressed)return;
+    ignoreClick=false;
+    pressed={id:event.pointerId,x:event.clientX,y:event.clientY,view,dragging:false};
+    win.addEventListener("pointermove",move,true);
+    win.addEventListener("pointerup",release,true);
+    win.addEventListener("pointercancel",release,true);
+    win.addEventListener("blur",release);
+  });
+  svg.addEventListener("wheel",event=>{
+    event.preventDefault();
+    const bounds=svg.getBoundingClientRect();
+    if(bounds.width&&bounds.height)
+      zoom(event.deltaY>0?1.18:.85,(event.clientX-bounds.left)/bounds.width,(event.clientY-bounds.top)/bounds.height);
+  },{passive:false});
+  const unsubscribe=store.subscribe(()=>draw(false));
+  close.after=()=>{release();unsubscribe();};
+  draw(true);
+  localButton.focus();
+}
+
+function renderVocabularyRelations(parent,data,store,entry,readingFor,select){
+  const doc=parent.ownerDocument;
+  const tools=lineWB(parent);
+  btnWB(tools,"＋ 关联词",()=>openVocabularyRelationPicker(doc,store,entry,readingFor));
+  btnWB(tools,"查看图谱",()=>openVocabularyGraph(doc,store,entry,readingFor,select));
+  const links=activeVocabularyRelations(data,entry);
+  if(!links.length)nodeWB(parent,"small","还没有关联词。");
+  for(const {link,other} of links){
+    const row=lineWB(parent);
+    row.style.cssText+=";padding:5px 0;border-bottom:1px solid var(--line)";
+    const navigate=btnWB(row,other.word,()=>select(other.id));
+    navigate.style.cssText="text-align:start;padding:2px 0;border:0;background:none;color:var(--blue,LinkText);font:inherit;font-weight:650;cursor:pointer";
+    const reading=readingFor(other);
+    if(reading.partOfSpeech)nodeWB(row,"small",reading.partOfSpeech);
+    nodeWB(row,"small",vocabularyRelationTypes[link.type]);
+    const remove=btnWB(row,"解除关联",()=>removeVocabularyRelation(store,link));
+    remove.style.marginInlineStart="auto";
+    const preview=dictionaryMarkdownPreview(reading.meaning);
+    if(preview)nodeWB(row,"div",preview,"flex-basis:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
+    if(link.note)nodeWB(row,"small",link.note,"flex-basis:100%;overflow-wrap:anywhere");
+  }
+}
+

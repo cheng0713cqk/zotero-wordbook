@@ -1,0 +1,5 @@
+
+      .zvb-desk-review .zvb-notebook .zvb-st-action-menu { position:fixed; box-sizing:border-box; width:208px; padding:4px; background:Canvas; color:CanvasText; border:1px solid color-mix(in srgb,CanvasText 17%,transparent); border-radius:8px; box-shadow:0 6px 20px #0003; }
+      .zvb-desk-review .zvb-notebook .zvb-st-action-menu[hidden] { display:none; }
+      .zvb-desk-review .zvb-notebook .zvb-st-action-menu button { color:inherit; min-height:32px; }
+    

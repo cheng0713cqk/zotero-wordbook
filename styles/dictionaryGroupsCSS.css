@@ -1,0 +1,7 @@
+
+.zvb-dictionary-senses { display:grid; gap:7px; }
+.zvb-dictionary-sense { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; column-gap:8px; }
+.zvb-dictionary-sense.zvb-sense-unlabelled { display:block; }
+.zvb-dictionary-sense-label { font-size:.9em; color:var(--fill-secondary,var(--sub,GrayText)); }
+.zvb-dictionary-sense .zvb-dictionary-markdown p:first-child { margin-top:0; }
+.zvb-dictionary-sense .zvb-dictionary-markdown p:last-child { margin-bottom:0; }

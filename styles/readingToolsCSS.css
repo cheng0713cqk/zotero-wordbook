@@ -1,0 +1,16 @@
+
+:is(.zvb-notebook,.zvb-header-actions,.zvb-st-panel,.zvb-st-overlay){
+ --wb-soft:var(--fill-quinary,rgba(128,128,128,.09));
+ --wb-line:var(--color-border50,rgba(128,128,128,.2));
+ --wb-muted:var(--fill-secondary,GrayText);
+ --wb-blue:var(--accent-blue,#2966df);
+ --wb-card:var(--material-background,Canvas);
+ --zvb-reading-menu-background:var(--wb-card);
+ --zvb-reading-control-radius:6px;--zvb-reading-menu-radius:8px;
+ --zvb-reading-icon-size:14px;--zvb-reading-control-size:28px;--zvb-reading-menu-row:32px
+}
+.zvb-dictionary-response{min-inline-size:0;white-space:normal}
+.zvb-dictionary-response[data-collapsed=true]>.zvb-dictionary-markdown{overflow:clip;max-block-size:18em}
+.zvb-dictionary-toggle{display:inline-flex;gap:5px;cursor:pointer;align-items:center;font:12px system-ui;padding:4px 6px;border:none;border-radius:6px;min-height:28px;background:var(--wb-soft);color:var(--wb-muted);margin-top:6px}
+.zvb-dictionary-toggle svg{inline-size:14px;block-size:14px}
+.zvb-dictionary-toggle:hover{color:var(--fill-primary)}

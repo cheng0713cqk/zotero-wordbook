@@ -1,0 +1,10 @@
+
+.zvb-word-state { display:inline-flex; align-items:center; gap:4px; padding:2px 5px; border-radius:4px; background:var(--fill-quinary,#8882); color:var(--fill-secondary,var(--sub)); font-size:11px; line-height:1.2; white-space:nowrap; }
+.zvb-word-state::before { content:""; width:4px; height:4px; border-radius:50%; background:var(--fill-tertiary,#888); }
+
+.zvb-word-state[data-mastered=true] { background:color-mix(in srgb,var(--accent-green,light-dark(#178448,#65cf90)) 10%,var(--material-background,Canvas)); color:color-mix(in srgb,var(--accent-green,light-dark(#178448,#65cf90)) 55%,var(--fill-primary,CanvasText)); }
+.zvb-word-state[data-mastered=true]::before { background:var(--accent-green,light-dark(#178448,#65cf90)); }
+button.zvb-state-toggle { appearance:none; border:1px solid transparent; padding:4px 7px; min-height:26px; cursor:pointer; }
+button.zvb-state-toggle:hover { border-color:currentColor; }
+button.zvb-state-toggle:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+button.zvb-state-toggle:disabled { cursor:wait; }

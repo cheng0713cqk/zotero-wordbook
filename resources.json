@@ -1,0 +1,16 @@
+{
+  "vendor/lucide.js": "83b5ed4d46e8760fbcdb9564d163b00b054ae7b3f6b11e34bcb570953f1bbe9c",
+  "vendor/markdown.js": "6aeac9fe00cbf16b80ae06d3d0b3069832d683ae91dee8a6d44573fc5c2b4ea2",
+  "vendor/icons.json": "9531927d8946195fa4807b60364a12e556207de12072898a8ac6602d824782cd",
+  "vendor/sources.json": "83a9aafd824c85f85beb2fedb9bf937d9b0009c3a79ed791c4599735c77c0dbe",
+  "addon/lucide-license.txt": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
+  "addon/licenses/entities.txt": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
+  "addon/licenses/linkify-it.txt": "95e3f7f0e81e9b4940cdfaa1956aaff5e4dfd2fb1565041e7c78eb9a606f23e3",
+  "addon/licenses/markdown-it.txt": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+  "addon/licenses/mdurl.txt": "6b6a356c4337e2446841f30f3cdf7e7023af8c5260b5e347c0f987b9f6aa2644",
+  "addon/licenses/punycode.txt": "483acb265f182907d1caf6cff9c16c96f31325ed23792832cc5d8b12d5f88c8a",
+  "addon/licenses/uc.micro.txt": "483acb265f182907d1caf6cff9c16c96f31325ed23792832cc5d8b12d5f88c8a",
+  "addon/wordbook-16.svg": "ea547190bd7c765206db7f6223b1ed343cb24efe1e2b8466e9de5ac84a830202",
+  "addon/wordbook-20.svg": "00d2aff9c4a007b1f9076ae06765b6d3f1a3b3b5b7cd548dcfa782adb2ec140a",
+  "addon/wordbook.svg": "c15ae852381540aad0e0f0b15bed3996b1b34224c9398c48ff349b8361736494"
+}

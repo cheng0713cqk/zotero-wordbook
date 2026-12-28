@@ -1,0 +1,348 @@
+const preferencePages=new WeakMap();
+
+function renderPreferences(root){
+  preferencePages.get(root)?.();
+  const doc=root.ownerDocument,win=doc.defaultView;
+  const n=nodeWB,b=btnWB;
+  root.replaceChildren();
+  root.style.maxWidth="none";
+  root.style.padding="12px 16px";
+  const page=n(root,"div");page.className="zvb-prefs";
+  n(page,"style",`
+    .zvb-prefs{color:CanvasText;display:grid;grid-template-columns:145px minmax(0,1fr);gap:12px 22px;max-width:1080px;align-items:start}
+    .zvb-prefs *{box-sizing:border-box}
+    .zvb-prefs h2{grid-column:1/-1;margin:0 0 4px;font-size:23px}
+    .zvb-prefs h3{margin:0 0 12px;font-size:19px}
+    .zvb-prefs h4{margin:16px 0 6px;font-size:14px}
+    .zvb-prefs nav{display:grid;gap:4px}
+    .zvb-prefs nav button{text-align:start;min-height:32px;background:transparent!important;border:0!important}
+    .zvb-prefs nav button[aria-current=true]{background:light-dark(#e8efff,#243762)!important;color:light-dark(#1d4fa8,#b5ceff);font-weight:650}
+    .zvb-prefs section{min-width:0;border:1px solid #8884;border-radius:10px;padding:14px 16px}
+    .zvb-prefs [hidden]{display:none!important}
+    .zvb-prefs .wb-pref-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:5px 0;border-bottom:1px solid #8883}
+    .zvb-prefs .wb-pref-row>span:first-child{flex:1}
+    .zvb-prefs input:not([type=checkbox]):not([type=range]):not([type=color]),.zvb-prefs select{max-width:58%;font:inherit;color:inherit;border:1px solid #8886;border-radius:6px;background:Canvas;padding:4px 6px}
+    .zvb-prefs input[type=number]{width:82px}
+    .zvb-prefs small{display:block;color:GrayText;margin:6px 0 10px}
+    .zvb-prefs .wb-pref-list{margin:4px 0 12px}
+    .zvb-prefs :is(button,input,select):focus-visible{outline:2px solid #3974db;outline-offset:2px}
+    @media(max-width:580px){.zvb-prefs{grid-template-columns:1fr;gap:10px}.zvb-prefs nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  `);
+  n(page,"h2",vt("title"));
+  const nav=n(page,"nav"),content=n(page,"div");
+  nav.setAttribute("aria-label","单词本设置分类");
+  const sections=[],bindings=new Map();
+  let writing=null,active=false;
+  function activate(current){
+    for(const item of sections){
+      item.panel.hidden=item!==current;
+      if(item===current)item.button.setAttribute("aria-current","true");
+      else item.button.removeAttribute("aria-current");
+    }
+  }
+  function section(title){
+    const panel=n(content,"section");
+    n(panel,"h3",title);
+    const button=b(nav,title,()=>activate(item));
+    const item={panel,button};
+    sections.push(item);
+    panel.hidden=sections.length!==1;
+    if(!panel.hidden)button.setAttribute("aria-current","true");
+    return panel;
+  }
+  function row(parent,label){
+    const wrap=n(parent,"label");wrap.className="wb-pref-row";
+    n(wrap,"span",label);
+    return wrap;
+  }
+  function write(key,value){
+    const previous=writing;
+    writing=key;
+    try{setPref(key,value);}finally{writing=previous;}
+  }
+  function watch(key,update){
+    if(!bindings.has(key))bindings.set(key,[]);
+    bindings.get(key).push(update);
+  }
+  function numeric(input,raw,min,max,fallback,optional){
+    if(!raw.trim()&&optional){input.value="";return null;}
+    const value=raw.trim()?Number(raw):fallback;
+    const next=Number.isFinite(value)?Math.round(Math.min(max,Math.max(min,value))):fallback;
+    input.value=next??"";
+    return next;
+  }
+  function choice(parent,label,key,options,{read=getPref,save=value=>write(key,value)}={}){
+    const input=selectWB(row(parent,label),options,read(key),save);
+    watch(key,()=>{input.value=String(read(key));});
+    return input;
+  }
+  function toggle(parent,label,key){
+    const input=inputWB(row(parent,label),"checkbox",!!getPref(key),value=>write(key,value));
+    watch(key,()=>{input.checked=!!getPref(key);});
+    return input;
+  }
+  function number(parent,label,key,min,max){
+    const input=inputWB(row(parent,label),"number",getPref(key),raw=>write(key,numeric(input,raw,min,max,defaults[key],false)));
+    input.min=min;input.max=max;
+    watch(key,()=>{input.value=getPref(key);});
+    return input;
+  }
+  function hint(parent,text){n(parent,"small",text);}
+  const keyboard=section("快捷键");
+  for(const [key,label] of [["shortcut",tr("收藏快捷键","Save shortcut")],["deskShortcut","打开单词本管理窗口"]]){
+    const input=inputWB(row(keyboard,label),"text",getPref(key));
+    bindWordbookShortcut(input,key);
+    watch(key,()=>{input.value=displayWordbookShortcut(getPref(key));});
+  }
+  hint(keyboard,"点击输入框录入组合键。Backspace 清除，Delete 恢复默认。");
+  n(keyboard,"h4","复习按键");
+  for(const [action,key] of Object.entries(reviewShortcutKeys)){
+    const input=inputWB(row(keyboard,vt(action)),"text","");
+    bindWordbookShortcut(input,key);
+    watch(key,()=>{input.value=displayWordbookShortcut(getPref(key));});
+  }
+  hint(keyboard,"复习支持单键和组合键，设置适用于侧栏和独立窗口。");
+
+  const dictionary=section("查词与收藏");
+  toggle(dictionary,tr("划词后自动查词","Look up selections"),"autoLookup");
+  toggle(dictionary,vt("autoCollect"),"vocabulary.autoCollect");
+  toggle(dictionary,tr("收藏时补全释义","Look up when saving"),"saveLookup");
+  choice(dictionary,"默认发音口音","accent",[["uk","英音"],["us","美音"]]);
+  hint(dictionary,Zotero.PDFTranslate?.api?.translate
+    ?"已连接 Translate for Zotero。查词使用该插件中配置的服务。"
+    :"未检测到 Translate for Zotero。可以继续手动收藏。");
+
+  const reading=section("PDF 高亮与悬停");
+  toggle(reading,vt("markWords"),"vocabulary.markWords");
+  choice(reading,highlightBasisLabel,"tagMode",highlightBasisOptions,{
+    save:value=>write("tagMode",value==="true")
+  });
+  hint(reading,"按标签高亮时使用词条首位标签的样式。单个标签的样式在标签管理中修改。");
+  toggle(reading,"悬停显示词条","hover");
+  number(reading,"悬停延迟（毫秒）","hoverDelay",0,3000);
+  number(reading,"悬停卡片关闭延迟（毫秒）","hoverCloseDelay",0,3000);
+  hint(reading,"鼠标离开标注后，卡片会等这段时间再关闭，移入卡片则保持打开。");
+  number(reading,"下划线偏移量（px）","underlineOffset",0,6);
+  const appearances=n(reading,"div");
+  function renderPaints(){
+    appearances.replaceChildren();
+    for(const [key,label] of [["learning","学习中"],["mastered","已掌握"],["empty","未添加标签"]]){
+      const paint=paints()[key];
+      n(appearances,"h4",label);
+      styleEditor(appearances,paint,()=>write("paints",JSON.stringify({...paints(),[key]:paint})));
+    }
+  }
+  renderPaints();
+  watch("paints",renderPaints);
+
+  const tags=section("标签");
+  choice(tags,"新标签添加位置","tagFirst",[["false","末尾"],["true","首位"]],{
+    save:value=>write("tagFirst",value==="true")
+  });
+  b(lineWB(tags),"管理标签",()=>manageTags(doc));
+
+  const sidebar=section("侧栏");
+  choice(sidebar,"默认范围","sidebarScope",[["paper","当前论文"],["all","全部生词"]]);
+  choice(sidebar,"默认学习状态","sidebarFilter",["all","learning","mastered"].map(value=>[value,vt("filter-"+value)]));
+  choice(sidebar,"默认词条排序","sidebarSort",["newest","oldest","sources"].map(value=>[value,vt("sort-"+value)]));
+  hint(sidebar,"默认范围、学习状态和排序在新打开侧栏时生效。");
+
+  const desk=section("独立窗口");
+  n(desk,"h4","默认排序");
+  const directionOptions=[["false","正序 ↑"],["true","倒序 ↓"]];
+  choice(desk,"词条排序","deskSort",deskColumns.map(value=>[value,value]));
+  choice(desk,"词条排序方向","deskDesc",directionOptions,{save:value=>write("deskDesc",value==="true")});
+  choice(desk,"来源文献排序","paperSort",sourceSortOptions.map(value=>[value,value]));
+  choice(desk,"来源文献排序方向","paperDesc",directionOptions,{save:value=>write("paperDesc",value==="true")});
+  const deskLayout=n(desk,"div");
+  function changeLayout(change,redraw=false){
+    const layout=readDeskLayout();
+    change(layout);
+    writing="deskLayout";
+    try{saveDeskLayout(layout);}finally{writing=null;}
+    if(redraw)renderDeskLayout();
+  }
+  function renderDeskLayout(){
+    const layout=readDeskLayout();
+    const focus=deskLayout.contains(doc.activeElement)?doc.activeElement.dataset.layoutControl:null;
+    deskLayout.replaceChildren();
+    const identify=(input,id)=>{input.dataset.layoutControl=id;return input;};
+    const layoutToggle=(parent,label,id,value,change,disabled=false)=>{
+      const input=identify(inputWB(row(parent,label),"checkbox",value,change),id);
+      input.disabled=disabled;
+      return input;
+    };
+    function layoutWidth(parent,label,id,value,min,max,change,optional=false){
+      const input=identify(inputWB(row(parent,label),"number",value??"",raw=>change(numeric(input,raw,min,max,value,optional))),id);
+      input.min=min;input.max=max;
+      if(optional)input.placeholder="自动";
+      return input;
+    }
+    function moveButtons(parent,items,index,apply,id){
+      for(const [offset,symbol,label] of [[-1,"↑","上移"],[1,"↓","下移"]]){
+        const button=identify(b(parent,symbol,()=>apply(reorderWB(items,index,index+offset))),id+offset);
+        button.title=label;button.setAttribute("aria-label",label+" "+items[index]);
+        button.disabled=index+offset<0||index+offset>=items.length;
+      }
+    }
+    n(deskLayout,"h4","窗口布局");
+    layoutToggle(deskLayout,"跟随选词","follow",!!layout.follow,value=>changeLayout(d=>d.follow=value));
+    layoutToggle(deskLayout,"显示分类栏","hideL",!layout.hideL,value=>changeLayout(d=>d.hideL=!value));
+    layoutToggle(deskLayout,"显示详情栏","hideR",!layout.hideR,value=>changeLayout(d=>d.hideR=!value));
+    layoutWidth(deskLayout,"分类栏宽度（px）","left",layout.left,150,6000,value=>changeLayout(d=>d.left=value));
+    layoutWidth(deskLayout,"列表宽度（px，留空自动）","mid",layout.mid,150,6000,value=>changeLayout(d=>d.mid=value),true);
+    const view=selectWB(row(deskLayout,"列表视图"),[["cards","卡片"],["table","表格"]],layout.table?"table":"cards",
+      value=>changeLayout(d=>d.table=value==="table"));
+    identify(view,"table");
+    n(deskLayout,"h4","搜索范围");
+    for(const field of deskSearchFields)
+      layoutToggle(deskLayout,field,"scope-"+field,layout.scope.includes(field),value=>changeLayout(d=>{
+        d.scope=value?[...new Set([...d.scope,field])]:d.scope.filter(item=>item!==field);
+      },true),layout.scope.length===1&&layout.scope.includes(field));
+    n(deskLayout,"h4","表格显示列");
+    hint(deskLayout,"勾选要显示的列。单词列始终显示。");
+    for(const column of deskColumns)
+      layoutToggle(deskLayout,column,"column-"+column,layout.cols.includes(column),value=>changeLayout(d=>{
+        d.cols=value?[...new Set([...d.cols,column])]:d.cols.filter(item=>item!==column);
+      },true),column==="单词");
+    n(deskLayout,"h4","表格列顺序和宽度");
+    for(const [index,column] of layout.cols.entries()){
+      const wrap=lineWB(deskLayout);
+      n(wrap,"span",column,"min-width:90px");
+      moveButtons(wrap,layout.cols,index,next=>changeLayout(d=>d.cols=next,true),"col-order-"+column);
+      layoutWidth(wrap,"宽度（px）","col-width-"+column,layout.widths[column]??(column==="单词"?168:125),
+        column==="单词"?100:60,6000,value=>changeLayout(d=>d.widths[column]=value));
+    }
+    n(deskLayout,"h4","详情区块");
+    for(const [index,item] of layout.order.entries()){
+      const wrap=lineWB(deskLayout);
+      moveButtons(wrap,layout.order,index,next=>changeLayout(d=>d.order=next,true),"detail-order-"+item);
+      layoutToggle(wrap,item+"默认展开","fold-"+item,layout.fold[item]??item!=="词条信息",
+        value=>changeLayout(d=>d.fold[item]=value));
+    }
+    n(deskLayout,"h4","分类栏展开状态");
+    const groups=[["收藏时间","times",false],["来源文献","papers",true],
+      ...catalog().groups.map(group=>[group.name,"group"+group.id,true]),["未分组","group",true]];
+    for(const [label,key,initial] of groups)
+      layoutToggle(deskLayout,label,"fold-"+key,layout.fold[key]??initial,value=>changeLayout(d=>d.fold[key]=value));
+    b(lineWB(deskLayout),"恢复默认布局",()=>{
+      if(!Services.prompt.confirm(win,"恢复默认布局","恢复栏位显示、栏宽、跟随选词、搜索范围、表格列和区块布局的默认值？"))return;
+      changeLayout(layout=>Object.assign(layout,defaultDeskLayout()),true);
+    });
+    if(focus){
+      const target=[...deskLayout.querySelectorAll("[data-layout-control]")].find(input=>input.dataset.layoutControl===focus&&!input.disabled);
+      target?.focus({preventScroll:true});
+    }
+  }
+  renderDeskLayout();
+  watch("deskLayout",renderDeskLayout);
+
+  const review=section("复习与导出");
+  toggle(review,vt("hideMeaning"),"vocabulary.hideMeaning");
+  choice(review,"侧栏默认导出范围","exportScope",[["filtered","当前筛选结果"],["all","全部生词"]]);
+  const reviewActions=lineWB(review);
+  b(reviewActions,"重新开始全部生词复习",()=>{
+    if(Services.prompt.confirm(win,"重新开始复习","重新开始全部生词的本轮复习？"))
+      openDesk(undefined,true);
+  });
+  b(reviewActions,"导出全部 Anki 卡片",()=>saveVocabularyAnki(doc,getVocabularyStore().snapshot()));
+
+  const ai=section("AI 词形补全");
+  const endpointInput=inputWB(row(ai,"API 地址"),"url",getPref("aiEndpoint"),value=>{
+    try {
+      const address=value.trim();
+      if(address)aiEndpointURL(address);
+      write("aiEndpoint",address);
+      aiStatus.textContent="";
+    } catch(error) {
+      aiStatus.textContent=error.message+" 地址未保存，请修改或清空。";
+    }
+  });
+  endpointInput.placeholder="https://api.example.com/v1";
+  watch("aiEndpoint",()=>{endpointInput.value=getPref("aiEndpoint");});
+  const modelInput=inputWB(row(ai,"模型"),"text",getPref("aiModel"),value=>write("aiModel",value.trim()));
+  modelInput.placeholder="服务商提供的模型名称";
+  watch("aiModel",()=>{modelInput.value=getPref("aiModel");});
+  const keyInput=inputWB(row(ai,"API Key"),"password","");
+  keyInput.autocomplete="off";
+  keyInput.placeholder="输入新 Key 或沿用已保存的 Key";
+  toggle(ai,"同时发送词条释义作为上下文","aiIncludeMeaning");
+  const autoForms=toggle(ai,"收藏新词后自动补全词形","aiAutoForms");
+  const autoRename=toggle(ai,"原形不同时自动改为原形并重新查词","aiAutoRename");
+  const updateAutoRename=()=>{autoRename.disabled=!getPref("aiAutoForms");};
+  autoForms.addEventListener("change",updateAutoRename);
+  watch("aiAutoForms",updateAutoRename);
+  updateAutoRename();
+  hint(ai,"自动补全会在新词收藏后直接追加 AI 结果。自动更换只处理刚收藏的新词，已有词条和已存在的原形词条照常保留。");
+  hint(ai,"使用兼容 Chat Completions 的接口。Key 按 API 地址保存在本机密码管理器。连接测试使用固定测试文本。");
+  const aiTools=lineWB(ai),aiStatus=n(ai,"p");
+  aiStatus.setAttribute("role","status");
+  function configureAI(label,perform){
+    const button=b(aiTools,label,async()=>{
+      const controls=[...aiTools.querySelectorAll("button")];
+      if(button.disabled)return;
+      for(const control of controls)control.disabled=true;
+      aiStatus.textContent="处理中…";
+      try{
+        const endpoint=aiEndpointURL(endpointInput.value);
+        aiStatus.textContent=await perform(endpoint);
+      }catch(error){
+        aiStatus.textContent=error.message;
+      }finally{
+        for(const control of controls)control.disabled=false;
+      }
+    });
+    return button;
+  }
+  configureAI("保存 Key",async endpoint=>{
+    const key=keyInput.value.trim();
+    if(!key)return "请输入要保存的 Key。";
+    try{await saveAIKey(endpoint,key);}catch{throw new Error("无法保存 Key，请检查本机密码管理器。");}
+    keyInput.value="";
+    return "Key 已保存。";
+  });
+  configureAI("清除已保存的 Key",async endpoint=>{
+    if(!Services.prompt.confirm(win,"清除 API Key","清除当前 API 地址保存的 Key？"))return "";
+    try{await saveAIKey(endpoint,"");}catch{throw new Error("无法清除已保存的 Key。");}
+    keyInput.value="";
+    return "已清除当前地址的 Key。";
+  });
+  configureAI("测试连接",async endpoint=>{
+    await requestWordbookAI(win,{endpoint,model:modelInput.value,key:keyInput.value.trim(),
+      messages:[{role:"user",content:"Reply with OK."}]});
+    return "连接测试成功。";
+  });
+
+  const trash=section("回收站");
+  const trashCount=n(trash,"p");
+  const trashStore=getVocabularyStore();
+  const refreshTrash=()=>{trashCount.textContent="回收站中有 "+(trashStore.snapshot().trash?.length??0)+" 个词条";};
+  refreshTrash();
+  b(lineWB(trash),"打开回收站",()=>openVocabularyTrash(doc,trashStore));
+  let groupSignature=JSON.stringify(trashStore.snapshot().groups??[]);
+  const unsubscribeTrash=trashStore.subscribe(()=>{
+    refreshTrash();
+    const next=JSON.stringify(trashStore.snapshot().groups??[]);
+    if(next!==groupSignature){
+      groupSignature=next;
+      renderDeskLayout();
+    }
+  });
+  const unsubscribePrefs=observeWordbookPrefs([...bindings.keys()],key=>{
+    if(writing!==key)for(const update of bindings.get(key))update();
+  });
+  const detachObserver=new win.MutationObserver(()=>{if(!root.isConnected)dispose();});
+  function dispose(){
+    if(!active)return;
+    active=false;
+    detachObserver.disconnect();
+    unsubscribeTrash();
+    unsubscribePrefs();
+    win.removeEventListener("unload",dispose);
+    preferencePages.delete(root);
+  }
+  active=true;
+  detachObserver.observe(doc.documentElement,{childList:true,subtree:true});
+  win.addEventListener("unload",dispose,{once:true});
+  preferencePages.set(root,dispose);
+}

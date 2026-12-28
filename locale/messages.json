@@ -1,0 +1,464 @@
+{
+  "application": {
+    "name": {
+      "zh-CN": "单词本",
+      "en-US": "Wordbook"
+    },
+    "options": {
+      "zh-CN": "设置",
+      "en-US": "Settings"
+    },
+    "dismiss": {
+      "zh-CN": "关闭",
+      "en-US": "Close"
+    },
+    "goBack": {
+      "zh-CN": "返回",
+      "en-US": "Back"
+    },
+    "tryAgain": {
+      "zh-CN": "重试",
+      "en-US": "Retry"
+    },
+    "loadDone": {
+      "zh-CN": "加载完成",
+      "en-US": "Loaded"
+    },
+    "writeDone": {
+      "zh-CN": "已保存",
+      "en-US": "Saved"
+    },
+    "writing": {
+      "zh-CN": "保存中…",
+      "en-US": "Saving…"
+    },
+    "actionFailed": {
+      "zh-CN": "操作未完成，请重试。",
+      "en-US": "Unable to complete this action. Try again."
+    },
+    "fileUnavailable": {
+      "zh-CN": "词库读写失败，原文件已保留。请检查数据目录权限和备份。",
+      "en-US": "Cannot access the word list. The original file is intact. Check permissions and backups."
+    }
+  },
+  "library": {
+    "paper": {
+      "zh-CN": "当前论文",
+      "en-US": "Current paper"
+    },
+    "entire": {
+      "zh-CN": "全部生词",
+      "en-US": "All words"
+    },
+    "range": {
+      "zh-CN": "单词范围",
+      "en-US": "Scope"
+    },
+    "progress": {
+      "zh-CN": "学习状态",
+      "en-US": "Progress"
+    },
+    "any": {
+      "zh-CN": "全部",
+      "en-US": "All"
+    },
+    "inProgress": {
+      "zh-CN": "学习中",
+      "en-US": "Learning"
+    },
+    "known": {
+      "zh-CN": "已掌握",
+      "en-US": "Mastered"
+    },
+    "query": {
+      "zh-CN": "搜索单词、释义或论文",
+      "en-US": "Find a word, definition or paper"
+    },
+    "order": {
+      "zh-CN": "排序",
+      "en-US": "Sort by"
+    },
+    "recent": {
+      "zh-CN": "最近收藏",
+      "en-US": "Newest first"
+    },
+    "earliest": {
+      "zh-CN": "最早收藏",
+      "en-US": "Oldest first"
+    },
+    "references": {
+      "zh-CN": "出处最多",
+      "en-US": "Most sources"
+    },
+    "noMatches": {
+      "zh-CN": "没有匹配的词条",
+      "en-US": "No matching entries"
+    },
+    "welcome": {
+      "zh-CN": "在PDF或网页快照中选词，点击「收藏」即可添加。",
+      "en-US": "Select text in a PDF or snapshot and choose Save to add a word."
+    },
+    "loadMore": {
+      "zh-CN": "显示更多",
+      "en-US": "Show more"
+    }
+  },
+  "collection": {
+    "save": {
+      "zh-CN": "收藏",
+      "en-US": "Save"
+    },
+    "saved": {
+      "zh-CN": "已收藏",
+      "en-US": "Saved"
+    },
+    "writeFailed": {
+      "zh-CN": "保存失败",
+      "en-US": "Save failed"
+    },
+    "deleteFailed": {
+      "zh-CN": "删除失败",
+      "en-US": "Removal failed"
+    },
+    "undoSource": {
+      "zh-CN": "撤销添加出处",
+      "en-US": "Undo added source"
+    },
+    "attachSource": {
+      "zh-CN": "添加出处",
+      "en-US": "Add source"
+    },
+    "discard": {
+      "zh-CN": "删除生词",
+      "en-US": "Remove entry"
+    },
+    "discarded": {
+      "zh-CN": "已移入回收站",
+      "en-US": "Moved to trash"
+    },
+    "undoDiscard": {
+      "zh-CN": "撤销删除",
+      "en-US": "Undo deletion"
+    },
+    "recovered": {
+      "zh-CN": "已恢复",
+      "en-US": "Restored"
+    }
+  },
+  "entry": {
+    "previous": {
+      "zh-CN": "上一个词",
+      "en-US": "Previous entry"
+    },
+    "next": {
+      "zh-CN": "下一个词",
+      "en-US": "Next entry"
+    },
+    "commands": {
+      "zh-CN": "更多操作",
+      "en-US": "More actions"
+    },
+    "otherSenses": {
+      "zh-CN": "更多释义",
+      "en-US": "Other meanings"
+    },
+    "supplements": {
+      "zh-CN": "词条信息",
+      "en-US": "Entry information"
+    },
+    "inspect": {
+      "zh-CN": "查看详情",
+      "en-US": "View details"
+    },
+    "usages": {
+      "zh-CN": "论文中的用法",
+      "en-US": "Usage in papers"
+    },
+    "webSnapshot": {
+      "zh-CN": "网页快照",
+      "en-US": "Snapshot"
+    },
+    "located": {
+      "zh-CN": "已跳转到原文",
+      "en-US": "Passage opened"
+    },
+    "locate": {
+      "zh-CN": "跳转到原文",
+      "en-US": "Go to passage"
+    },
+    "copyText": {
+      "zh-CN": "复制单词与释义",
+      "en-US": "Copy word and definition"
+    },
+    "clipboardDone": {
+      "zh-CN": "已复制",
+      "en-US": "Copied"
+    },
+    "studying": {
+      "zh-CN": "学习中",
+      "en-US": "Learning"
+    },
+    "known": {
+      "zh-CN": "已掌握",
+      "en-US": "Mastered"
+    },
+    "setKnown": {
+      "zh-CN": "标为已掌握",
+      "en-US": "Mark as mastered"
+    },
+    "studyAgain": {
+      "zh-CN": "重新学习",
+      "en-US": "Learn again"
+    },
+    "revertKnown": {
+      "zh-CN": "记住了",
+      "en-US": "Got it"
+    },
+    "confirmKnown": {
+      "zh-CN": "撤销掌握",
+      "en-US": "Mark as learning"
+    }
+  },
+  "definition": {
+    "edit": {
+      "zh-CN": "编辑释义",
+      "en-US": "Edit definition"
+    },
+    "cancel": {
+      "zh-CN": "取消",
+      "en-US": "Cancel"
+    },
+    "context": {
+      "zh-CN": "语境释义",
+      "en-US": "Meaning in context"
+    },
+    "hint": {
+      "zh-CN": "填写当前语境下的含义…",
+      "en-US": "Enter the meaning in context…"
+    },
+    "save": {
+      "zh-CN": "保存释义",
+      "en-US": "Save definition"
+    },
+    "missing": {
+      "zh-CN": "暂无释义，可手动补充",
+      "en-US": "Add a definition"
+    },
+    "expand": {
+      "zh-CN": "展开完整释义",
+      "en-US": "Expand definition"
+    },
+    "collapse": {
+      "zh-CN": "收起释义",
+      "en-US": "Collapse definition"
+    }
+  },
+  "morphology": {
+    "heading": {
+      "zh-CN": "词形",
+      "en-US": "Word forms"
+    },
+    "unavailable": {
+      "zh-CN": "暂无词形信息",
+      "en-US": "No word forms available"
+    },
+    "hint": {
+      "zh-CN": "填写原形、复数等…",
+      "en-US": "Enter base form, plural or other inflections…"
+    },
+    "writeFailed": {
+      "zh-CN": "保存失败，词形内容仍在此窗口中。",
+      "en-US": "Word forms remain in this window after a failed save."
+    },
+    "edit": {
+      "zh-CN": "编辑词形",
+      "en-US": "Edit forms"
+    }
+  },
+  "memo": {
+    "heading": {
+      "zh-CN": "笔记",
+      "en-US": "Notes"
+    },
+    "hint": {
+      "zh-CN": "写下你的理解…",
+      "en-US": "Add a personal note…"
+    },
+    "writing": {
+      "zh-CN": "正在保存笔记…",
+      "en-US": "Saving note…"
+    },
+    "pending": {
+      "zh-CN": "待保存",
+      "en-US": "Pending changes"
+    },
+    "written": {
+      "zh-CN": "已自动保存",
+      "en-US": "Saved automatically"
+    },
+    "writeFailed": {
+      "zh-CN": "保存失败，笔记仍在当前窗口中。",
+      "en-US": "Save failed. Keep this window open to retain your note."
+    },
+    "retry": {
+      "zh-CN": "重新保存",
+      "en-US": "Try saving again"
+    },
+    "edit": {
+      "zh-CN": "编辑笔记",
+      "en-US": "Edit note"
+    }
+  },
+  "preferences": {
+    "highlight": {
+      "zh-CN": "高亮阅读中遇到的生词",
+      "en-US": "Highlight saved words while reading"
+    },
+    "saveAfterLookup": {
+      "zh-CN": "查词后自动收藏",
+      "en-US": "Save words after lookup"
+    },
+    "concealDefinition": {
+      "zh-CN": "复习时先隐藏释义",
+      "en-US": "Hide definitions at the start of review"
+    },
+    "storage": {
+      "zh-CN": "存储信息",
+      "en-US": "Storage details"
+    },
+    "deviceOnly": {
+      "zh-CN": "仅存于本机",
+      "en-US": "Stored locally"
+    },
+    "backup": {
+      "zh-CN": "请备份词库文件。",
+      "en-US": "Back up your word list."
+    }
+  },
+  "practice": {
+    "heading": {
+      "zh-CN": "复习",
+      "en-US": "Review"
+    },
+    "compact": {
+      "zh-CN": "复习",
+      "en-US": "Review"
+    },
+    "single": {
+      "zh-CN": "复习此词",
+      "en-US": "Review this entry"
+    },
+    "resume": {
+      "zh-CN": "继续复习",
+      "en-US": "Resume review"
+    },
+    "restart": {
+      "zh-CN": "开始新一轮复习",
+      "en-US": "Start another round"
+    },
+    "writeFailed": {
+      "zh-CN": "进度保存失败，请检查存储后重试。",
+      "en-US": "Unable to save progress. Check your storage and try again."
+    },
+    "conflict": {
+      "zh-CN": "其他窗口已更新进度，本次更改未写入。",
+      "en-US": "Another window updated this review. Its progress was kept."
+    },
+    "complete": {
+      "zh-CN": "本轮复习完成",
+      "en-US": "Review complete"
+    },
+    "repeatMissed": {
+      "zh-CN": "再复习未记住的词",
+      "en-US": "Review missed words"
+    },
+    "uncover": {
+      "zh-CN": "显示释义",
+      "en-US": "Show definition"
+    },
+    "missed": {
+      "zh-CN": "再看看",
+      "en-US": "Try again"
+    },
+    "recalled": {
+      "zh-CN": "记住了",
+      "en-US": "Got it"
+    },
+    "explanation": {
+      "zh-CN": "本轮结果不改变学习状态，可在详情中手动修改。",
+      "en-US": "This review leaves mastery unchanged. Edit it in the entry details."
+    },
+    "persisted": {
+      "zh-CN": "复习进度已保存",
+      "en-US": "Review saved"
+    }
+  },
+  "anki": {
+    "export": {
+      "zh-CN": "导出 Anki 卡片",
+      "en-US": "Export to Anki"
+    },
+    "success": {
+      "zh-CN": "导出完成，请在Anki中选择基础笔记类型导入。",
+      "en-US": "Import the exported file in Anki with the Basic note type."
+    },
+    "range": {
+      "zh-CN": "导出范围",
+      "en-US": "Export scope"
+    },
+    "results": {
+      "zh-CN": "当前筛选结果",
+      "en-US": "Filtered words"
+    },
+    "everything": {
+      "zh-CN": "全部生词",
+      "en-US": "All words"
+    },
+    "countUnit": {
+      "zh-CN": "张卡片",
+      "en-US": "cards"
+    }
+  },
+  "audio": {
+    "play": {
+      "zh-CN": "播放发音",
+      "en-US": "Play pronunciation"
+    },
+    "stop": {
+      "zh-CN": "停止播放",
+      "en-US": "Stop playback"
+    },
+    "choices": {
+      "zh-CN": "选择发音",
+      "en-US": "Choose accent"
+    },
+    "british": {
+      "zh-CN": "英音·有道",
+      "en-US": "British · Youdao"
+    },
+    "american": {
+      "zh-CN": "美音·有道",
+      "en-US": "American · Youdao"
+    },
+    "unsupported": {
+      "zh-CN": "当前语言暂无可用词典。",
+      "en-US": "No dictionary available for this language."
+    },
+    "serviceMissing": {
+      "zh-CN": "请在翻译插件中启用词典。",
+      "en-US": "Enable a dictionary in Translate for Zotero."
+    },
+    "noRecording": {
+      "zh-CN": "词典未提供此词发音。",
+      "en-US": "No recording for this word."
+    },
+    "playbackFailed": {
+      "zh-CN": "播放失败，请检查网络或音频服务。",
+      "en-US": "Check your connection and audio service."
+    },
+    "timeout": {
+      "zh-CN": "发音请求超时，请重试。",
+      "en-US": "Audio request timed out. Try again."
+    }
+  }
+}
