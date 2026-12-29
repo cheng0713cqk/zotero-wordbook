@@ -43,7 +43,7 @@ function renderPreferences(root){
   function section(title){
     const panel=n(content,"section");
     n(panel,"h3",title);
-    const button=b(nav,title,()=>activate(item));
+    const button=b(nav,title,()=>{activate(item);if(panel===reading)syncOffset();});
     const item={panel,button};
     sections.push(item);
     panel.hidden=sections.length!==1;
@@ -122,7 +122,52 @@ function renderPreferences(root){
   number(reading,"悬停延迟（毫秒）","hoverDelay",0,3000);
   number(reading,"悬停卡片关闭延迟（毫秒）","hoverCloseDelay",0,3000);
   hint(reading,"鼠标离开标注后，卡片会等这段时间再关闭，移入卡片则保持打开。");
-  number(reading,"下划线偏移量（px）","underlineOffset",0,6);
+  const offsetRow=n(reading,"div");
+  offsetRow.className="wb-pref-row";
+  n(offsetRow,"span","下划线偏移量（px）");
+  const slider=inputWB(offsetRow,"range",0),field=inputWB(offsetRow,"number",0);
+  slider.style.cssText="flex:1;min-width:48px;max-width:190px";
+  for(const control of [slider,field]){
+    control.min="-10";control.max="10";control.step="0.5";
+    control.setAttribute("aria-label","下划线偏移量（px）");
+  }
+  hint(reading,"负值向上，正值向下。以 100% 缩放为基准，每步 0.5 px，随 PDF 缩放。");
+  const preview=n(reading,"div",null,"display:flex;align-items:center;gap:10px;padding:4px 10px;border:1px solid #8883;border-radius:8px;flex-wrap:wrap");
+  n(preview,"small","效果预览 · 100%");
+  const svg=tag=>doc.createElementNS("http://www.w3.org/2000/svg",tag);
+  const sample=svg("svg"),text=svg("text"),box=svg("polygon");
+  sample.setAttribute("viewBox","0 0 222 54");
+  sample.style.cssText="width:222px;max-width:100%;height:auto";
+  text.textContent="manufacturing";
+  text.setAttribute("x","111");text.setAttribute("y","30");
+  text.setAttribute("text-anchor","middle");text.setAttribute("fill","currentColor");
+  text.style.font="28px Georgia,serif";
+  sample.append(text);preview.append(sample);
+  let stroke;
+  function displayOffset(value,typing=false){
+    slider.value=value;
+    if(!typing)field.value=value;
+    const width=(!reading.hidden&&text.getComputedTextLength?.())||176;
+    const l=111-width/2,r=111+width/2;
+    box.setAttribute("points",[l+",36",r+",36",r+",8",l+",8"].join(" "));
+    stroke?.remove();
+    stroke=drawWB(box,{style:"solid",width:1.5,color:"#3984ef",opacity:100},"manufacturing",value);
+    if(stroke)sample.append(stroke);
+  }
+  function commitOffset(value){
+    const px=wbClampOffset(value);
+    displayOffset(px);
+    write("underlineHalfPixels",px*2);
+  }
+  slider.oninput=()=>commitOffset(slider.valueAsNumber);
+  field.oninput=()=>{
+    if(Number.isFinite(field.valueAsNumber))displayOffset(wbClampOffset(field.valueAsNumber),true);
+  };
+  field.onchange=()=>Number.isFinite(field.valueAsNumber)?commitOffset(field.valueAsNumber):displayOffset(wbUnderlineOffset());
+  const syncOffset=()=>displayOffset(wbUnderlineOffset());
+  watch("underlineOffset",syncOffset);
+  watch("underlineHalfPixels",syncOffset);
+  syncOffset();
   const appearances=n(reading,"div");
   function renderPaints(){
     appearances.replaceChildren();

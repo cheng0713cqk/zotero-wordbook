@@ -57,13 +57,20 @@ function paints(){
 function paintFor(entry,map,p){
   return getPref("tagMode")?map.get(entry.tagIds?.[0])||p.empty:entry.mastered?p.mastered:p.learning;
 }
-function drawWB(mark,p,word){
+// Keep the legacy integer preference untouched until the user adjusts the control.
+function wbClampOffset(value){
+  return Math.max(-10,Math.min(10,Math.round(value*2)/2));
+}
+function wbUnderlineOffset(){
+  const halves=getPref("underlineHalfPixels");
+  return wbClampOffset(Number.isInteger(halves)?halves/2:Number(getPref("underlineOffset"))||0);
+}
+function drawWB(mark,p,word,offset=wbUnderlineOffset()){
   if(!p||p.style==="none"||!p.opacity)return;
   if(p.style==="background"){
     mark.setAttribute("fill",p.color);mark.setAttribute("fill-opacity",p.opacity/100);
   }else{
     const pts=mark.getAttribute("points").split(" ").map(x=>x.split(",").map(Number));
-    const offset=Number(getPref("underlineOffset"))||0;
     const edge=Math.hypot(pts[0][0]-pts[3][0],pts[0][1]-pts[3][1])||1;
     const dx=(pts[0][0]-pts[3][0])/edge*offset,dy=(pts[0][1]-pts[3][1])/edge*offset;
     const [x,y]=[pts[0][0]+dx,pts[0][1]+dy], [xx,yy]=[pts[1][0]+dx,pts[1][1]+dy],len=Math.hypot(xx-x,yy-y);
