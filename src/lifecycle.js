@@ -54,11 +54,8 @@ async function start() {
 }
 async function stop() {
   running=false;
-  for(const token of queuedAutoAIForms.values())token.controller?.abort();
-  queuedAutoAIForms.clear();
-  for(const job of manualAIForms.values())job.controller?.abort();
-  manualAIForms.clear();
-  autoAIQueue=Promise.resolve();
+  clearAIJobs();
+  aiFormsButtonRefs.clear();
   deskWindow?.close();chromeDesk?.destruct();chromeDesk=null;
   if (Zotero.WordbookSettings===renderPreferences) delete Zotero.WordbookSettings;
   for(const close of [...layers])close();

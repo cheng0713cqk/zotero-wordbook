@@ -278,6 +278,8 @@ function renderPreferences(root){
   keyInput.autocomplete="off";
   keyInput.placeholder="输入新 Key 或沿用已保存的 Key";
   toggle(ai,"同时发送词条释义作为上下文","aiIncludeMeaning");
+  number(ai,"AI 并发请求数（1–4）","aiConcurrency",1,4).addEventListener("change",pumpAIJobs);
+  hint(ai,"手动补全优先。点击等待中的按钮可取消排队。");
   const autoForms=toggle(ai,"收藏新词后自动补全词形","aiAutoForms");
   const autoRename=toggle(ai,"原形不同时自动改为原形并重新查词","aiAutoRename");
   const updateAutoRename=()=>{autoRename.disabled=!getPref("aiAutoForms");};
@@ -330,9 +332,46 @@ function renderPreferences(root){
   const refreshTrash=()=>{trashCount.textContent="回收站中有 "+(trashStore.snapshot().trash?.length??0)+" 个词条";};
   refreshTrash();
   b(lineWB(trash),"打开回收站",()=>openVocabularyTrash(doc,trashStore));
+  const backups=section("数据与备份");
+  toggle(backups,"自动备份词库","backupEnabled");
+  number(backups,"备份间隔（天）","backupDays",1,30);
+  number(backups,"自动备份保留份数","backupKeep",1,30);
+  hint(backups,"到期后首次修改前备份。手动备份和恢复前副本单独保留。备份仅包含本地词库，不含 API Key 或插件设置。");
+  const warning=n(backups,"small");
+  const updateWarning=()=>{warning.textContent=trashStore.backupError?"自动备份失败，请检查磁盘空间和目录权限。":"";};
+  updateWarning();
+  const bar=lineWB(backups),message=n(backups,"small"),history=n(backups,"div");
+  async function refreshCopies(){
+    const names=await trashStore.listBackups();
+    history.replaceChildren();
+    for(const name of names){
+      const [kind,time]=name.split("-");
+      const labels={auto:"自动",manual:"手动",before:"恢复前",damaged:"损坏原件"};
+      const label=name===".bak"?"上一次保存前":labels[kind]+" · "+new Date(Number(time)).toLocaleString();
+      const item=row(history,label);
+      if(kind!=="damaged")b(item,"恢复",()=>operate(async()=>{
+        const ok=await trashStore.restore(name,data=>Services.prompt.confirm(win,"恢复词库",
+          label+"，共 "+data.entries.length+" 个词条。请先结束编辑。将备份当前文件并替换整个词库，是否继续？"));
+        return ok?"恢复成功，请重新打开正在编辑的词条。":"已取消恢复";
+      }));
+    }
+  }
+  let managing=false;
+  async function operate(action){
+    if(managing)return;
+    managing=true;
+    try{message.textContent=await action();await refreshCopies();}
+    catch(error){message.textContent="操作失败，请检查文件完整性与磁盘权限。"+error.message;}
+    finally{managing=false;}
+  }
+  b(bar,"立即备份",()=>operate(async()=>{await trashStore.backup();return "备份已保存并校验。";}));
+  b(bar,"打开词库目录",()=>Zotero.launchFile(Zotero.DataDirectory.dir));
+  b(bar,"刷新列表",()=>operate(async()=>""));
+  refreshCopies().catch(error=>message.textContent=error.message);
   let groupSignature=JSON.stringify(trashStore.snapshot().groups??[]);
   const unsubscribeTrash=trashStore.subscribe(()=>{
     refreshTrash();
+    updateWarning();
     const next=JSON.stringify(trashStore.snapshot().groups??[]);
     if(next!==groupSignature){
       groupSignature=next;

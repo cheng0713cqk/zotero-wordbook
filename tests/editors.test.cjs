@@ -90,17 +90,17 @@ test("packaging connects the new editors to both windows",()=>{
 test("manual AI completion writes after its button closes and preserves the latest saved content",async()=>{
   const src=moduleText("ai-and-base-forms");
   const append=src.slice(src.indexOf("function appendAIForms("),src.indexOf("function requestAIFormsForEntry("));
-  const manual=src.slice(src.indexOf("const manualAIForms ="));
+  const manual=src.slice(src.indexOf("const aiJobs="));
   let resolveRequest,fail=true;
-  const win={AbortController,document:{}};
-  const {add,wait}=vm.runInNewContext(append+manual+"\n;({add:addAIFormsButton,wait:()=>autoAIQueue})",{
-    running:true,WeakRef,autoAIQueue:Promise.resolve(),Zotero:{getMainWindow:()=>win},offerUndo(){},
+  const win={AbortController,document:{},setTimeout,clearTimeout};
+  const {add,wait}=vm.runInNewContext(append+manual+"\n;({add:addAIFormsButton,wait:async()=>{while(aiWorkers)await tick()}})",{
+    running:true,WeakRef,tick:()=>new Promise(setImmediate),getPref:()=>2,Zotero:{getMainWindow:()=>win},offerUndo(){},
     btnWB:(parent,textContent,click)=>(parent.button={textContent,click,isConnected:true}),isVocabularyBaseForm:x=>!!x,
     parseAIForms:x=>x,requestAIFormsForEntry:()=>fail?Promise.reject(Error("offline")):new Promise(resolve=>resolveRequest=resolve)
   });
   const entry={id:"one",word:"working",createdAt:1,forms:"original",baseForm:""};
   const db={entries:[entry,{id:"other",forms:"untouched"}]};
-  const store={snapshot:()=>db,update:async fn=>fn(db)};
+  const store={subscribe:()=>()=>{},snapshot:()=>db,update:async fn=>fn(db)};
   const parent={}; add(parent,store,entry,()=>({forms:""})); const button=parent.button;
   button.click();await wait();
   assert.match(button.textContent,/重试/);

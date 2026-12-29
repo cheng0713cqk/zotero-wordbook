@@ -334,110 +334,111 @@ function requestAIFormsForEntry(win,entry,reading,signal){
   },signal);
 }
 
-const queuedAutoAIForms=new Map();
-let autoAIQueue=Promise.resolve();
-
-function queueAutoAIForms(store,id,createdAt,input){
-  if(!running||!getPref("aiAutoForms")||!getPref("aiEndpoint")||!getPref("aiModel")||queuedAutoAIForms.has(id))return;
-  const token={};
-  queuedAutoAIForms.set(id,token);
-  const enabled=()=>running&&getPref("aiAutoForms")&&queuedAutoAIForms.get(id)===token;
-  autoAIQueue=autoAIQueue.then(async()=>{
-    if(!enabled())return;
-    const win=Zotero.getMainWindow();
-    const original=store.snapshot().entries.find(entry=>entry.id===id);
-    const isNew=entry=>!!entry&&entry.createdAt===createdAt&&entry.word===original?.word;
-    if(!win||!isNew(original))return;
-    const controller=token.controller=new win.AbortController();
-    const readingFor=entry=>vocabularyEntryReading(entry,vocabularyMeaning(entry,input.paper));
-    const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),controller.signal));
-    if(!enabled())return;
-    const base=parsed.candidates.length===1?parsed.candidates[0]:undefined;
-    const addedBase=await appendAIForms(store,id,parsed.markdown,readingFor,base,entry=>enabled()&&isNew(entry));
-    if(!addedBase||!getPref("aiAutoRename"))return;
-    const canRename=entry=>enabled()&&getPref("aiAutoRename")&&isNew(entry)&&!entry.edited;
-    const updated=store.snapshot().entries.find(entry=>entry.id===id);
-    if(!canRename(updated)||!distinctVocabularyBaseForm(updated))return;
-    if(hasBaseConflict(store.snapshot().entries,id,base))return;
-    const renamed=await renameVocabularyToBase(store,id,base,readingFor,undefined,canRename);
-    if(renamed)followCollectedSelection(input,renamed);
-  }).catch(error=>{
-    if(enabled()&&!token.controller?.signal.aborted)report(new Error("AI 自动补全或更换原形失败："+error.message));
-  }).finally(()=>{
-    if(queuedAutoAIForms.get(id)===token)queuedAutoAIForms.delete(id);
-  });
-}
-
-const manualAIForms = new Map();
-const aiFormsButtonRefs=new Set();
-const aiFormsButtonData=new WeakMap();
-
-function addAIFormsButton(parent,store,entry,readingFor,beforeSave){
-  const button=btnWB(parent,"AI 补全",start);
+const aiJobs=new Map(),aiFormsButtonRefs=new Set(),aiFormsButtonData=new WeakMap();
+let aiWorkers=0;
+function syncAIButtons(id){
+  const job=aiJobs.get(id);
   for(const ref of aiFormsButtonRefs){
-    if(!ref.deref()?.isConnected)aiFormsButtonRefs.delete(ref);
+    const node=ref.deref();
+    if(!node){aiFormsButtonRefs.delete(ref);continue;}
+    const binding=aiFormsButtonData.get(node);
+    if(binding.id!==id)continue;
+    node.disabled=!!job?.started;
+    node.textContent=job?.error?"补全失败 · 重试":job?.started?"补全中…":job?"等待中 · 取消":"AI 补全";
+    node.title=job?.error||"";
   }
-  aiFormsButtonRefs.add(new WeakRef(button));
-  aiFormsButtonData.set(button,{id:entry.id,store,beforeSave});
-  function update(job){
-    button.disabled=job?.pending??false;
-    button.textContent=job?.pending?"补全中…":job?.error?"补全失败 · 重试":"AI 补全";
-    button.title=job?.error??"";
-  }
-  function track(job){
-    job.buttons.add(new WeakRef(button));
-    update(job);
-  }
-  const current=manualAIForms.get(entry.id);
-  if(current?.createdAt===entry.createdAt)track(current);
-  function start(){
-    if(manualAIForms.get(entry.id)?.pending)return;
-    const job={createdAt:entry.createdAt,pending:true,buttons:new Set()};
-    manualAIForms.set(entry.id,job);
-    for(const ref of aiFormsButtonRefs){
-      const node=ref.deref(),binding=aiFormsButtonData.get(node);
-      if(binding?.id!==entry.id||binding.store!==store)continue;
-      job.buttons.add(ref);
-      node.disabled=true;
-      node.textContent="补全中…";
-      node.title="";
-    }
-    const active=()=>running&&manualAIForms.get(entry.id)===job;
-    const matches=row=>row?.createdAt===entry.createdAt&&row.word===entry.word;
-    autoAIQueue=autoAIQueue.then(async()=>{
-      if(!active())return;
-      const win=Zotero.getMainWindow();
-      const original=store.snapshot().entries.find(row=>row.id===entry.id);
-      if(!win||!matches(original))throw Error("词条已变化，无法补全。");
-      job.controller=new win.AbortController();
-      const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),job.controller.signal));
-      if(!active())return;
-      const flushes=new Set([beforeSave]);
-      for(const ref of job.buttons){
-        const node=ref.deref();
-        if(node?.isConnected)flushes.add(aiFormsButtonData.get(node)?.beforeSave);
-      }
-      for(const flush of flushes)await flush?.();
-      const base=parsed.candidates.length===1?parsed.candidates[0]:undefined;
-      await appendAIForms(store,entry.id,parsed.markdown,readingFor,base,row=>{
-        if(!matches(row))throw Error("词条已变化，无法添加词形。");
-        return active();
-      });
-      if(active()&&!win.closed)try{offerUndo(win.document,entry.word+" 的词形已补全");}catch(error){Zotero.logError?.(error);}
-    }).catch(error=>{
-      if(active())job.error=error.message;
+}
+function forgetAIJob(job){
+  if(aiJobs.get(job.id)!==job)return;
+  aiJobs.delete(job.id);
+  job.controller?.abort();
+  job.stop?.();
+  if(job.timer)job.win.clearTimeout(job.timer);
+  syncAIButtons(job.id);
+}
+function clearAIJobs(){
+  for(const job of aiJobs.values())forgetAIJob(job);
+}
+function pumpAIJobs(){
+  const limit=Math.max(1,Math.min(4,Number(getPref("aiConcurrency"))||2));
+  while(running&&aiWorkers<limit){
+    const waiting=[...aiJobs.values()].filter(j=>!j.started&&!j.error);
+    const job=waiting.find(j=>!j.auto)||waiting[0];
+    if(!job)return;
+    aiWorkers++;
+    job.started=true;
+    syncAIButtons(job.id);
+    runAIJob(job).catch(error=>{
+      if(aiJobs.get(job.id)!==job)return;
+      job.started=false;
+      job.error=error.message||"请求失败";
+      job.timer=job.win.setTimeout(()=>forgetAIJob(job),300000);
+      syncAIButtons(job.id);
     }).finally(()=>{
-      if(manualAIForms.get(entry.id)!==job)return;
-      job.pending=false;
-      for(const ref of job.buttons){
-        const node=ref.deref();
-        if(!node?.isConnected)continue;
-        node.disabled=false;
-        node.textContent=job.error?"补全失败 · 重试":"AI 补全";
-        node.title=job.error??"";
-      }
-      job.buttons.clear();
-      if(!job.error)manualAIForms.delete(entry.id);
+      if(!job.error)forgetAIJob(job);
+      aiWorkers--;
+      pumpAIJobs();
     });
   }
+}
+function enqueueAIJob(store,entry,readingFor,beforeSave,input){
+  const {id,createdAt,word}=entry;
+  const old=aiJobs.get(id);
+  if(old&&!old.error&&old.createdAt===createdAt&&old.word===word)return;
+  if(old)forgetAIJob(old);
+  const win=Zotero.getMainWindow();
+  if(!win||!running)return;
+  const job={id,createdAt,word,store,win,readingFor,beforeSave,input,auto:!!input};
+  job.matches=row=>row?.createdAt===createdAt&&row.word===word;
+  aiJobs.set(id,job);
+  job.stop=store.subscribe(()=>{
+    if(!job.matches(store.data.entries.find(row=>row.id===id)))forgetAIJob(job);
+  });
+  syncAIButtons(id);
+  pumpAIJobs();
+}
+async function runAIJob(job){
+  const {store,id,win,auto,readingFor,input,matches}=job;
+  const active=()=>running&&aiJobs.get(id)===job&&(!auto||getPref("aiAutoForms"));
+  const original=store.snapshot().entries.find(row=>row.id===id);
+  if(!active()||!matches(original))return;
+  job.controller=new win.AbortController();
+  const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),job.controller.signal));
+  if(!active())return;
+  const flushes=new Set([job.beforeSave]);
+  for(const ref of aiFormsButtonRefs){
+    const node=ref.deref(),binding=aiFormsButtonData.get(node);
+    if(node?.isConnected&&binding?.id===id&&binding.store===store)flushes.add(binding.beforeSave);
+  }
+  for(const flush of flushes)await flush?.();
+  const base=parsed.candidates.length===1?parsed.candidates[0]:undefined;
+  const added=await appendAIForms(store,id,parsed.markdown,readingFor,base,row=>active()&&matches(row));
+  if(!active())return;
+  if(!auto){
+    if(!win.closed)try{offerUndo(win.document,job.word+" 的词形已补全");}catch(error){Zotero.logError?.(error);}
+    return;
+  }
+  if(!added||!getPref("aiAutoRename"))return;
+  const canRename=row=>active()&&matches(row)&&getPref("aiAutoRename")&&!row.edited;
+  const data=store.snapshot(),updated=data.entries.find(row=>row.id===id);
+  if(!canRename(updated)||!distinctVocabularyBaseForm(updated)||hasBaseConflict(data.entries,id,base))return;
+  const renamed=await renameVocabularyToBase(store,id,base,readingFor,undefined,canRename);
+  if(renamed)followCollectedSelection(input,renamed);
+}
+function queueAutoAIForms(store,id,createdAt,input){
+  if(!running||!getPref("aiAutoForms")||!getPref("aiEndpoint")||!getPref("aiModel"))return;
+  const row=store.data.entries.find(item=>item.id===id);
+  if(row&&row.createdAt===createdAt)enqueueAIJob(store,row,item=>vocabularyEntryReading(item,vocabularyMeaning(item,input.paper)),null,input);
+}
+function addAIFormsButton(parent,store,entry,readingFor,beforeSave){
+  const id=entry.id;
+  for(const ref of aiFormsButtonRefs)if(!ref.deref()?.isConnected)aiFormsButtonRefs.delete(ref);
+  const button=btnWB(parent,"AI 补全",()=>{
+    const job=aiJobs.get(id);
+    if(job&&!job.started&&!job.error)return forgetAIJob(job);
+    enqueueAIJob(store,entry,readingFor,beforeSave);
+  });
+  aiFormsButtonRefs.add(new WeakRef(button));
+  aiFormsButtonData.set(button,{id,store,beforeSave});
+  syncAIButtons(id);
 }
