@@ -144,7 +144,7 @@ function layer(doc,title,wide=false){
   panel.setAttribute("role","dialog");panel.setAttribute("aria-label",title);
   const bar=lineWB(panel);nodeWB(bar,"strong",title,"flex:1;font-size:16px");
   const keys=e=>{if(e.key==="Escape"&&[...layers].at(-1)===close){e.stopPropagation();e.preventDefault();close();}};
-  function close(){if(!layers.delete(close))return;bg.remove();doc.removeEventListener("keydown",keys,true);doc.defaultView?.removeEventListener("unload",close);close.after?.();}
+  function close(){if(!layers.delete(close))return;close.before?.();bg.remove();doc.removeEventListener("keydown",keys,true);doc.defaultView?.removeEventListener("unload",close);close.after?.();}
   layers.add(close);doc.defaultView?.addEventListener("unload",close);
   doc.addEventListener("keydown",keys,true);
   btnWB(bar,"×",close).title="关闭";

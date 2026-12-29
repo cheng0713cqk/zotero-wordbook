@@ -21,7 +21,7 @@ function attach(win) {
     manager.id="zvb-manage";manager.setAttribute("label","单词本管理");
     manager.addEventListener("command",()=>openDesk());menu.append(manager);
   }
-  const shortcut=e=>{if(!e.repeat&&!e.isComposing&&matchesVocabularyShortcut(e,getPref("deskShortcut"))){e.preventDefault();openDesk();}};
+  const shortcut=e=>{if(paperHotkey(e,doc))return;if(!e.repeat&&!e.isComposing&&matchesVocabularyShortcut(e,getPref("deskShortcut"))){e.preventDefault();openDesk();}};
   win.addEventListener("keydown",shortcut,true);
   windows.set(win,()=>{
     win.removeEventListener("keydown",shortcut,true);manager?.remove();
@@ -54,6 +54,7 @@ async function start() {
 }
 async function stop() {
   running=false;
+  clearPaperSearch();
   clearAIJobs();
   aiFormsButtonRefs.clear();
   deskWindow?.close();chromeDesk?.destruct();chromeDesk=null;

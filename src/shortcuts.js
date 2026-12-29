@@ -1,6 +1,6 @@
 const reviewShortcutKeys={reveal:"reviewReveal",again:"reviewAgain",remembered:"reviewRemembered"};
 const wbModifiers=["Ctrl","Meta","Alt","Shift"];
-const wbShortcutNames=["shortcut","deskShortcut",...Object.values(reviewShortcutKeys)];
+const wbShortcutNames=["shortcut","deskShortcut","paperShortcut",...Object.values(reviewShortcutKeys)];
 function displayWordbookShortcut(value){
   const symbols={ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Space:tr("空格","Space")};
   return (value||"").split(" + ").map(name=>symbols[name]??name).join(" + ");

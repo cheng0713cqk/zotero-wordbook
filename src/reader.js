@@ -183,13 +183,14 @@ async function openVocabularySource(ref){
     await tabs.getLoadPromise?.(tab);
     reader=Zotero.Reader.getByTabID(tab);
   }else{
-    reader=await Zotero.Reader.open(attachment.id,undefined,{window:main,openInBackground:true});
+    reader=await Zotero.Reader.open(attachment.id,undefined,{window:main,openInBackground:ref.kind!=="indexed"});
   }
   if(!reader)throw Error("Reader unavailable");
   await reader._initPromise;
   const owner=reader._window||main;
   if(reader.tabID)select(owner?.Zotero_Tabs,reader.tabID);
   owner?.focus?.();
+  if(ref.kind==="indexed")return navigatePaperHit(reader,ref);
   const sides=wbSides(reader);
   const view=(sides.find(side=>side.active)||sides[0])?.identity;
   await view?.initializedPromise;

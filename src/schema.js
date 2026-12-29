@@ -13,6 +13,7 @@ function sourceKey(location) {
   const {libraryID,attachmentKey,kind,pageIndex,rects,from,to,position,byPosition}=location;
   const key=[libraryID,attachmentKey];
   if (kind==="snapshot") key.push(snapshotPosition(position));
+  else if(kind==="indexed")key.push("indexed",location.match,location.sentence);
   else if (byPosition) key.push(pageIndex,rects);
   else key.push(pageIndex,from,to);
   return JSON.stringify(key);
@@ -26,7 +27,10 @@ function wbCheckSources(locations) {
     wbCheck(record(loc) && integer(loc.libraryID) && text3(loc.attachmentKey,64) && loc.attachmentKey &&
       text3(loc.title,10000) && text3(loc.sentence,100000) &&
       (loc.meaning===undefined || text3(loc.meaning,100000)),"source");
-    if (loc.kind==="snapshot") wbCheck(snapshotPosition(loc.position),"source");
+    if(loc.kind==="indexed"){
+      wbCheck(text3(loc.match,256)&&loc.match.trim()&&loc.sentence.includes(loc.match)&&loc.pageLabel==="PDF","indexed source");
+    }
+    else if (loc.kind==="snapshot") wbCheck(snapshotPosition(loc.position),"source");
     else {
       const bounds=loc.rects;
       wbCheck([undefined,"pdf"].includes(loc.kind) && integer(loc.pageIndex) &&

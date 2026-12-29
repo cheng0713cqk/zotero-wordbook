@@ -68,8 +68,19 @@ class VocabularyNotebook {
   buildHeader(enabled){
     const header=this.wbNode("header","zvb-header");
     const title=this.wbNode("strong","zvb-title");
-    title.append(icon(this.doc,"notebookText"),this.wbNode("span","",vt("title")));
+    title.append(icon(this.doc,"notebookText"));
+    if(!enabled)title.append(this.wbNode("span","",vt("title")));
     this.headerActions=this.wbNode("div","zvb-header-actions");
+    if(enabled){
+      const find=this.button("search","search",()=>{
+        this.closeSettings();
+        openPaperDialog(this.doc,id=>this.show(id));
+      });
+      this.label(find,"文献查词");
+      find.append(this.wbNode("span","","文献查词"));
+      find.classList.add("zvb-review-trigger","zvb-paper-trigger");
+      this.headerActions.append(find);
+    }
     const beginReview=()=>this.startReview();
     this.reviewButton=this.button("review","layers",beginReview,true);
     this.reviewButton.classList.add("zvb-review-trigger");

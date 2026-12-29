@@ -28,7 +28,11 @@ function connectReader(reader) {
       if (current.alive) Services.prompt.alert(reader._window,vt("title"),vt("save-error"));
     }
   };
-  const key=event=>{if(!event.repeat&&matchesVocabularyShortcut(event,getPref("deskShortcut"))){event.preventDefault();openDesk();return;}onKey(event).catch(report);};
+  const key=event=>{
+    if(paperHotkey(event,reader._window?.document||doc))return;
+    if(matchesVocabularyShortcut(event,getPref("deskShortcut"))){event.preventDefault();openDesk();return;}
+    onKey(event).catch(report);
+  };
   let followTimer;
   const followSelection=event=>{
     if(!deskController?.isFollowing())return;

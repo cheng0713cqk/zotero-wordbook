@@ -28,6 +28,7 @@
       if(title==="关联词")renderVocabularyRelations(section,data,store,x,info,select,popup=>{menu?.remove();menu=popup;},()=>drag);
       if(title==="论文中的用法"){
         h.textContent+=" · "+x.sources.length;
+        b(h,"全库查找",()=>showPaperSearch(x.word));
         for(const s of x.sources){
           const card=n(section,"div");card.className="desk-source";
           const sentence=n(card,"p");
@@ -44,6 +45,7 @@
     if(!menu?.contains(e.target))menu?.remove();
   },true);
   doc.addEventListener("keydown",e=>{
+    if(paperHotkey(e,doc,select))return;
     if(doc.querySelector(".zvb-layer")||e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
     if(["ArrowDown","ArrowUp"].includes(e.key)&&rows.length){
       e.preventDefault();

@@ -69,6 +69,7 @@ async function collectSelection(input) {
   const {id,createdAt}=await store.update(draft=>{
     const previousCount=draft.entries.length;
     const prior=previousEntry(draft.entries,input);
+    if(input.createOnly&&prior)return {id:prior.id};
     const lang = prior?.language || input.language;
     const record = {...input, language:lang};
     // Reselecting an already saved position must not replace any user edits.

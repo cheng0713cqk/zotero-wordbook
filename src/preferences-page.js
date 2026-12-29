@@ -89,7 +89,7 @@ function renderPreferences(root){
   }
   function hint(parent,text){n(parent,"small",text);}
   const keyboard=section("快捷键");
-  for(const [key,label] of [["shortcut",tr("收藏快捷键","Save shortcut")],["deskShortcut","打开单词本管理窗口"]]){
+  for(const [key,label] of [["shortcut",tr("收藏快捷键","Save shortcut")],["deskShortcut","打开单词本管理窗口"],["paperShortcut","文献查词"]]){
     const input=inputWB(row(keyboard,label),"text",getPref(key));
     bindWordbookShortcut(input,key);
     watch(key,()=>{input.value=displayWordbookShortcut(getPref(key));});
@@ -293,6 +293,24 @@ function renderPreferences(root){
   renderDeskLayout();
   watch("deskLayout",renderDeskLayout);
 
+  const papers=section("文献查词");
+  toggle(papers,"查词时自动获取释义","paperAutoLookup");
+  hint(papers,"开启后通过 Translate for Zotero 查询单词或短语，优先使用已收藏的释义。");
+  toggle(papers,"默认包含子分类","paperChildren");
+  toggle(papers,"默认区分大小写","paperCase");
+  const rulesBox=n(papers,"div");
+  const showRules=()=>paperRuleEditor(rulesBox,readPaperRules(),r=>write("paperRules",JSON.stringify(r)),
+    ()=>defaultPaperRules(true));
+  showRules();
+  watch("paperRules",showRules);
+  const paperCount=inputWB(row(papers,"默认返回篇数（留空返回全部）"),"number",getPref("paperLimit"),raw=>{
+    const valid=!paperCount.validity.badInput&&(!raw||Number.isSafeInteger(Number(raw))&&Number(raw)>0);
+    if(valid)write("paperLimit",raw);
+    else paperCount.value=getPref("paperLimit");
+  });
+  paperCount.min=1;
+  paperCount.placeholder="全部";
+  watch("paperLimit",()=>{paperCount.value=getPref("paperLimit");});
   const review=section("复习与导出");
   toggle(review,vt("hideMeaning"),"vocabulary.hideMeaning");
   choice(review,"侧栏默认导出范围","exportScope",[["filtered","当前筛选结果"],["all","全部生词"]]);
