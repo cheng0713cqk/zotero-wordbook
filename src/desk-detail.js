@@ -1,5 +1,6 @@
   function drawDetail(){
     if(edit)return;
+    detail.ondragover=detail.ondragleave=null;
     const pos=detail.scrollTop;detail.replaceChildren();
     if(chosen.size>1)return batch(detail,new Set(chosen));
     const x=data.entries.find(a=>chosen.has(a.id));
@@ -21,10 +22,10 @@
         addVocabularyBaseFormControls(section,store,x,info,{renameHost:tools,beforeSave:()=>wbDeskBeforeSave(x.id),afterSave:next=>{
           if(!closed&&mode!==baseQueue)select(next);
         }});
-        b(tools,"AI 补全",()=>openAIForms(doc,store,x,info,()=>wbDeskBeforeSave(x.id)));
+        addAIFormsButton(tools,store,x,info,()=>wbDeskBeforeSave(x.id,false));
       }
       if(title==="词形"||title==="笔记")editor(section,x,title==="词形"?"forms":"note",title);
-      if(title==="关联词")renderVocabularyRelations(section,data,store,x,info,select);
+      if(title==="关联词")renderVocabularyRelations(section,data,store,x,info,select,popup=>{menu?.remove();menu=popup;},()=>drag);
       if(title==="论文中的用法"){
         h.textContent+=" · "+x.sources.length;
         for(const s of x.sources){
@@ -38,7 +39,7 @@
     }
     detail.scrollTop=pos;
   }
-  doc.addEventListener("dragend",()=>drag=null);
+  doc.addEventListener("dragend",()=>{drag?.clearDrop?.();drag=null;});
   doc.addEventListener("pointerdown",e=>{
     if(!menu?.contains(e.target))menu?.remove();
   },true);

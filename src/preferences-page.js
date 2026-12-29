@@ -136,6 +136,17 @@ function renderPreferences(root){
   watch("paints",renderPaints);
 
   const tags=section("标签");
+  const masteryToggle=toggle(tags,"标为已掌握时自动添加标签","masteryTagEnabled");
+  const masteryTagSettings=nodeWB(tags,"div");
+  const tagName=inputWB(row(masteryTagSettings,"添加标签"),"text",getPref("masteryTagName"),value=>write("masteryTagName",value.trim()));
+  tagName.placeholder="已掌握";
+  watch("masteryTagName",()=>{tagName.value=getPref("masteryTagName");});
+  choice(masteryTagSettings,"添加位置","masteryTagPosition",[["first","首位"],["last","末尾"]]);
+  toggle(masteryTagSettings,"恢复学习中时自动移除自动添加的标签","masteryTagRemove");
+  const showMasteryTagSettings=()=>{masteryTagSettings.hidden=!getPref("masteryTagEnabled");};
+  masteryToggle.addEventListener("change",showMasteryTagSettings);
+  watch("masteryTagEnabled",showMasteryTagSettings);
+  showMasteryTagSettings();
   choice(tags,"新标签添加位置","tagFirst",[["false","末尾"],["true","首位"]],{
     save:value=>write("tagFirst",value==="true")
   });
@@ -144,7 +155,7 @@ function renderPreferences(root){
   const sidebar=section("侧栏");
   choice(sidebar,"默认范围","sidebarScope",[["paper","当前论文"],["all","全部生词"]]);
   choice(sidebar,"默认学习状态","sidebarFilter",["all","learning","mastered"].map(value=>[value,vt("filter-"+value)]));
-  choice(sidebar,"默认词条排序","sidebarSort",["newest","oldest","sources"].map(value=>[value,vt("sort-"+value)]));
+  choice(sidebar,"默认词条排序","sidebarSort",sidebarSortOptions.map(value=>[value,vt("sort-"+value)]));
   hint(sidebar,"默认范围、学习状态和排序在新打开侧栏时生效。");
 
   const desk=section("独立窗口");

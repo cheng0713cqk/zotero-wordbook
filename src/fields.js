@@ -17,8 +17,31 @@ function setVocabularyMastered(store,ids,mastered){
   return store.update(data=>{
     const stamp=Date.now();
     for(const item of data.entries)if(ids.has(item.id)){
+      if(item.mastered===mastered)continue;
       item.updatedAt=stamp;
       item.mastered=mastered;
+      if(!getPref("masteryTagEnabled"))continue;
+      if(!mastered){
+        if(getPref("masteryTagRemove")&&item.autoMasteryTagIds?.length){
+          item.tagIds=(item.tagIds??[]).filter(id=>!item.autoMasteryTagIds.includes(id));
+          delete item.autoMasteryTagIds;
+        }
+        continue;
+      }
+      initTags(data);
+      const name=getPref("masteryTagName").trim()||"已掌握";
+      let tag=data.tags.find(tag=>wbKey(tag.name)===wbKey(name));
+      if(!tag){
+        tag={id:wbId(),name,group:"",...standard("#229969","none")};
+        data.tags.push(tag);
+      }
+      const ids=item.tagIds??[];
+      if(!ids.includes(tag.id)){
+        item.autoMasteryTagIds??=[];
+        item.autoMasteryTagIds.push(tag.id);
+      }
+      const others=ids.filter(id=>id!==tag.id);
+      item.tagIds=getPref("masteryTagPosition")==="last"?[...others,tag.id]:[tag.id,...others];
     }
   });
 }

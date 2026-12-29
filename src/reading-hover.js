@@ -134,10 +134,7 @@ function bindHover(win,markers){
         btn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();hide();Promise.resolve(fn()).catch(report);});
         actions.append(btn);
       }
-      action(entry.mastered?tr("重新学习","Learn again"):tr("已掌握","Mark mastered"),()=>getVocabularyStore().update(d=>{
-        const item=d.entries.find(x=>x.id===entry.id);
-        if(item){item.mastered=!entry.mastered;item.updatedAt=Date.now();}
-      }));
+      action(entry.mastered?tr("重新学习","Learn again"):tr("已掌握","Mark mastered"),()=>setVocabularyMastered(getVocabularyStore(),new Set([entry.id]),!entry.mastered));
       action(tr("查看详情","View entry"),()=>openVocabularyNotebook(markers.reader,entry.id));
       card.append(actions);
       doc.body.append(card);

@@ -64,4 +64,15 @@
   #desk .gutter{cursor:col-resize;width:5px;border-left:1px solid var(--line);flex:none}
   #desk .gutter:hover{background:var(--blue)}
   #desk [hidden]{display:none!important}
-  
+  #desk .wb-rel-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid var(--line);user-select:none}
+#desk .wb-rel-grip{cursor:grab;touch-action:none;padding:6px 2px;color:GrayText}
+#desk .wb-rel-moving{background:Canvas;box-shadow:0 3px 10px #0002;cursor:grabbing}
+#desk .wb-rel-row[data-drop=before]{box-shadow:inset 0 2px #3973c4}
+#desk .wb-rel-row[data-drop=after]{box-shadow:inset 0 -2px #3973c4}
+#desk .wb-rel-menu{position:fixed;z-index:40;background:Canvas;color:CanvasText;border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 5px 20px #0002}
+
+#desk .wb-rel-target{outline:2px dashed #3973c4;outline-offset:3px;background:#3973c40d}
+#desk .wb-rel-picker{display:grid;gap:10px;width:min(390px,96vw);max-height:90vh;overflow:auto;box-sizing:border-box;padding:14px;overflow-wrap:anywhere}
+#desk .wb-rel-picker :is(input,textarea){width:100%;box-sizing:border-box;padding:7px;resize:vertical}
+#desk .wb-rel-picker button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;background:#3973c418!important}
+#desk .wb-rel-picker button:disabled{opacity:.45;cursor:default!important}

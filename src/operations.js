@@ -86,12 +86,15 @@ function activeVocabularyRelations(data,entry){
     const peer=link.a===id?link.b:link.b===id?link.a:null;
     const other=peer&&rows.get(peer);
     return other?[{other,link}]:[];
-  }).sort((a,b)=>a.other.word.localeCompare(b.other.word));
+  }).sort((a,b)=>{
+    const rank=row=>row.link[relationRankKey(row.link,id)]??Infinity;
+    return rank(a)-rank(b)||a.other.word.localeCompare(b.other.word);
+  });
 }
 function wbSameLink(edge,target){
   return edge.type===target.type && ((edge.a===target.a && edge.b===target.b)||(edge.a===target.b && edge.b===target.a));
 }
-function addVocabularyRelation(store,from,to,type,note=""){
+function addVocabularyRelation(store,from,to,type,note="",position){
   if(!Object.hasOwn(vocabularyRelationTypes,type))throw Error("请选择关系类型。");
   return store.update(db=>{
     const ids=[from,to].map(key=>db.entries.find(item=>item.id===key));
@@ -100,6 +103,13 @@ function addVocabularyRelation(store,from,to,type,note=""){
     const links=db.relations??=[];
     const link={type,a,b,note:note.trim().slice(0,500)};
     if(links.some(edge=>wbSameLink(edge,link)))throw Error("这两个词条已经有同类型的关联。");
+    for(const owner of [a,b]){
+      const ordered=orderedRelations(db,owner);
+      const index=owner===a&&position?ordered.findIndex(edge=>wbSameLink(edge,position.link)):-1;
+      if(index<0)ordered.push(link);
+      else ordered.splice(index+Number(!!position.after),0,link);
+      saveRelationOrder(owner,ordered);
+    }
     links.push(link);
   });
 }
@@ -181,4 +191,40 @@ function exportVocabularyForAnki(data,snapshotLabel="Web snapshot"){
     lines.push(front+"\t"+blocks.join("<br>"));
   }
   return lines.join("\n")+"\n";
+}
+
+function relationRankKey(link,owner){
+  return link.a===owner?"orderA":"orderB";
+}
+function orderedRelations(db,owner){
+  // Include hidden peers so restoring a trashed word restores its position.
+  const entries=db.entries.concat((db.trash??[]).map(row=>row.entry));
+  return activeVocabularyRelations({entries,relations:db.relations},{relationId:owner}).map(row=>row.link);
+}
+function saveRelationOrder(owner,links){
+  links.forEach((link,index)=>{link[relationRankKey(link,owner)]=index;});
+}
+function moveVocabularyRelation(store,owner,source,target,after){
+  return store.update(db=>{
+    const links=orderedRelations(db,owner);
+    const from=links.findIndex(link=>wbSameLink(link,source));
+    if(from<0||wbSameLink(source,target))return;
+    const [moved]=links.splice(from,1);
+    const to=links.findIndex(link=>wbSameLink(link,target));
+    if(to<0)return;
+    links.splice(to+Number(after),0,moved);
+    saveRelationOrder(owner,links);
+  });
+}
+function editVocabularyRelation(store,original,changes){
+  return store.update(db=>{
+    const current=db.relations.find(link=>wbSameLink(link,original));
+    if(!current||current.note!==original.note)throw Error("关联已变化，请重新打开。");
+    const type=changes.type??current.type;
+    if(!Object.hasOwn(vocabularyRelationTypes,type))throw Error("无效的关系类型。");
+    if(db.relations.some(link=>link!==current&&wbSameLink(link,{...current,type})))
+      throw Error("这两个词条已经有同类型的关联。");
+    current.type=type;
+    if(changes.note!==undefined)current.note=changes.note.trim().slice(0,500);
+  });
 }

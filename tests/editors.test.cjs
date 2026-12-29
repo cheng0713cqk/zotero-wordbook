@@ -82,7 +82,39 @@ test("meaning edits mark manual overrides and removed rows cannot be silently re
 });
 test("packaging connects the new editors to both windows",()=>{
   const {parts}=assemble();
-  assert.equal([...parts.values()].join("\n").split("()=>wbDeskBeforeSave(x.id)").length-1,3);
+  assert.ok(parts.get("desk-detail.js").includes("addAIFormsButton(tools,store,x,info,()=>wbDeskBeforeSave(x.id,false))"));
   assert.match(parts.get("notebook-bind.js"),/wbFieldMethods,wbEditorMethods/);
   assert.doesNotMatch(parts.get("notebook-bind.js"),/renderSupplementEditor\(/);
+});
+
+test("manual AI completion writes after its button closes and preserves the latest saved content",async()=>{
+  const src=moduleText("ai-and-base-forms");
+  const append=src.slice(src.indexOf("function appendAIForms("),src.indexOf("function requestAIFormsForEntry("));
+  const manual=src.slice(src.indexOf("const manualAIForms ="));
+  let resolveRequest,fail=true;
+  const win={AbortController,document:{}};
+  const {add,wait}=vm.runInNewContext(append+manual+"\n;({add:addAIFormsButton,wait:()=>autoAIQueue})",{
+    running:true,WeakRef,autoAIQueue:Promise.resolve(),Zotero:{getMainWindow:()=>win},offerUndo(){},
+    btnWB:(parent,textContent,click)=>(parent.button={textContent,click,isConnected:true}),isVocabularyBaseForm:x=>!!x,
+    parseAIForms:x=>x,requestAIFormsForEntry:()=>fail?Promise.reject(Error("offline")):new Promise(resolve=>resolveRequest=resolve)
+  });
+  const entry={id:"one",word:"working",createdAt:1,forms:"original",baseForm:""};
+  const db={entries:[entry,{id:"other",forms:"untouched"}]};
+  const store={snapshot:()=>db,update:async fn=>fn(db)};
+  const parent={}; add(parent,store,entry,()=>({forms:""})); const button=parent.button;
+  button.click();await wait();
+  assert.match(button.textContent,/重试/);
+  fail=false;
+  button.click();
+  await Promise.resolve();
+  assert.equal(button.disabled,true);
+  button.isConnected=false;
+  entry.forms="new manual edit";
+  entry.baseForm="work manually entered";
+  resolveRequest({markdown:"AI forms",candidates:["work"]});
+  await wait();
+  assert.equal(entry.forms,"new manual edit\n\nAI forms");
+  assert.equal(entry.baseForm,"work manually entered");
+  assert.equal(entry.word,"working");
+  assert.equal(db.entries[1].forms,"untouched");
 });

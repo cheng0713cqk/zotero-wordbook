@@ -51,6 +51,12 @@ const wbSidebarMethods={
     }
     this.body.append(fragment);
   },
+  wbHideDefinition(){
+    if(this.definitionTimer!==undefined)clearTimeout(this.definitionTimer);
+    this.definitionTimer=undefined;
+    this.definitionTip?.remove();
+    this.definitionTip=undefined;
+  },
   wbRow(item){
     const {word,id,mastered}=item;
     const row=this.button("details",null,()=>this.show(id));
@@ -60,7 +66,7 @@ const wbSidebarMethods={
     const menu=e=>{
       const mouse=e.type==="contextmenu";
       if(!mouse && e.key!=="ContextMenu" && !(e.shiftKey&&e.key==="F10"))return;
-      if(this.openWordMenu(item,row,mouse?{x:e.screenX,y:e.screenY}:undefined)){
+      if(this.openWordMenu(item,row,mouse?{x:e.clientX,y:e.clientY}:undefined)){
         e.stopPropagation();
         e.preventDefault();
       }
@@ -76,7 +82,8 @@ const wbSidebarMethods={
     if(pos)head.append(this.wbNode("span","zvb-row-pos",pos));
     head.append(badge);
     const text=this.wbNode("div","zvb-row-text");
-    const summary=dictionaryMarkdownPreview(item.edited?item.meaning:reading.meaning);
+    const meaning=item.edited?item.meaning:reading.meaning;
+    const summary=dictionaryMarkdownPreview(meaning);
     text.append(head,this.wbNode("span","zvb-preview",summary||vt("no-meaning")));
     readTags(text,item,this.data);
     if(this.batch){
@@ -87,8 +94,30 @@ const wbSidebarMethods={
       box.addEventListener("click",e=>e.stopPropagation());
     }
     row.append(text,icon(this.doc,"chevron"));
-    row.title=[word,pos,label].filter(Boolean).join(" · ");
-    row.setAttribute("aria-label",row.title);
+    const primary=/^##\s/m.test(meaning)?dictionaryMarkdownPreview(meaning,true):summary;
+    const extra=!item.edited&&reading.additional?dictionaryMarkdownPreview(reading.additional,true):"";
+    const definition=[primary,extra].filter(Boolean).join("\n")||vt("no-meaning");
+    row.removeAttribute("title");
+    row.setAttribute("aria-description",definition);
+    const hide=()=>this.wbHideDefinition();
+    row.addEventListener("pointerenter",event=>{
+      hide();
+      if(event.pointerType==="touch"||this.closeContextMenu)return;
+      this.definitionTimer=setTimeout(()=>{
+        this.definitionTimer=undefined;
+        if(!row.isConnected||this.closeContextMenu)return;
+        const tip=this.wbNode("div","zvb-definition-tip",definition);
+        tip.setAttribute("role","tooltip");
+        this.definitionTip=tip;
+        this.root.append(tip);
+        const box=this.root.getBoundingClientRect(),line=row.getBoundingClientRect();
+        const below=line.bottom-box.top+4,above=line.top-box.top-tip.offsetHeight-4;
+        const y=below+tip.offsetHeight<=box.height-6?below:above;
+        tip.style.top=Math.max(6,Math.min(y,box.height-tip.offsetHeight-6))+"px";
+      },350);
+    });
+    for(const type of ["pointerleave","pointerdown","contextmenu","keydown"])row.addEventListener(type,hide);
+    row.setAttribute("aria-label",[word,pos,label].filter(Boolean).join(" · "));
     return row;
   },
   itemIcon(ref){

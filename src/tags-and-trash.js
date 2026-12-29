@@ -22,6 +22,12 @@ function validateTags(d){
   }
   for(const e of [...d.entries,...(d.trash??[]).map(item=>item.entry)]){
     delete e.technicalTerm;
+    if(e.autoMasteryTagIds!==undefined){
+      const owned=Array.isArray(e.autoMasteryTagIds)?e.autoMasteryTagIds:[];
+      const attached=Array.isArray(e.tagIds)?e.tagIds:[];
+      e.autoMasteryTagIds=[...new Set(owned.filter(id=>attached.includes(id)))];
+      if(!e.autoMasteryTagIds.length)delete e.autoMasteryTagIds;
+    }
     if(e.tagIds!=null&&(!Array.isArray(e.tagIds)||new Set(e.tagIds).size!==e.tagIds.length||e.tagIds.some(id=>!sets[1].has(id))))throw Error("Invalid entry tags");
   }
   if(d.recentTags&&!Array.isArray(d.recentTags))throw Error("Invalid recent tags");

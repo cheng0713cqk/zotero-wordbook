@@ -74,7 +74,7 @@ function fixture(){
   const doc={createElementNS:(_,name)=>node(name),createDocumentFragment:()=>node("fragment"),createTextNode:text=>text};
   function node(name){
     return {name,ownerDocument:doc,style:{},classList:{add(){}},dataset:{},children:[],get childNodes(){return this.children;},
-      setAttribute(k,v){this[k]=v;},append(...args){this.children.push(...args);},addEventListener(type,fn){this[type]=fn;},
+      removeAttribute(k){delete this[k];},setAttribute(k,v){this[k]=v;},append(...args){this.children.push(...args);},addEventListener(type,fn){this[type]=fn;},
       replaceChildren(...args){this.children=args;},insertBefore(child,before){this.children.splice(before?this.children.indexOf(before):this.children.length,0,child);}};
   }
   Object.assign(book,{doc,body:node("body"),expandedDefinitions:new Map(),expandedSenses:new Map(),contextGroups:new Map(),
@@ -154,4 +154,28 @@ test("empty restart preserves progress and searches have separate review queues"
   book.search.value="";book.startReview();await flush();
   assert.equal(book.review.index,1);
   assert.equal(data.reviewSessions.length,3);
+});
+
+test("sidebar word tooltip shows definitions and preserves the accessible word label",()=>{
+  const b=fixture(),entry={...entries[0],word:"Powder",meaning:"n. 粉末；细面；散粉； v. 使成粉末；网络释义：粉体"};
+  const row=b.wbRow(entry);
+  const tip=r=>r["aria-description"];
+  assert.equal(row.name,"button");
+  assert.equal(row.dataset.action,"details");
+  assert.equal(row.children[0].children[0].children.at(-1).name,"span");
+  assert.ok(!row.title);
+  assert.match(tip(row),/粉末.*粉体/);
+  assert.doesNotMatch(tip(row),/Powder|学习中/);
+  assert.match(row["aria-label"],/Powder/);
+  assert.match(tip(b.wbRow({...entry,edited:true,meaning:"## 第一义\n粉末\n## 第二义\n**磨粉**"})),/粉末.*磨粉/);
+});
+
+test("sidebar sorts by word, modification time and distinct documents in both directions",()=>{
+  const rows=[
+    {...entries[0],word:"Zulu",updatedAt:1,sources:[source("A","x"),source("A","y"),source("A","z")]},
+    {...entries[1],word:"alpha",updatedAt:9,sources:[source("A","x"),source("B","y")]}
+  ];
+  const words=order=>now.vocabularyView(rows,"",null,"all",order).map(row=>row.word).join(",");
+  for(const order of ["word-asc","updated-desc","papers-desc","sources-asc"])assert.equal(words(order),"alpha,Zulu");
+  for(const order of ["word-desc","updated-asc","papers-asc","sources"])assert.equal(words(order),"Zulu,alpha");
 });

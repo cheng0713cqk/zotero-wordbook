@@ -22,7 +22,7 @@ test("desktop renders the sentence, links and subsequent sections on entry chang
     b(p,label,fn){const button=node(p,"button",label);button.click=fn;return button},
     fold(p,title){const section=node(p,"details");node(section,"summary",title);return section},
     addAudioButton(){},wordStateToggle(){},tagBar(){},adapter:{},store:{},select(){},
-    editor(p,x,k){fields.push(k);node(p,"div",x[k])},addVocabularyBaseFormControls(){},
+    editor(p,x,k){fields.push(k);node(p,"div",x[k])},addVocabularyBaseFormControls(){},addAIFormsButton(p){node(p,"button","AI 补全");},
     renderVocabularyRelations(p){node(p,"div","relations")},actions:{open:s=>opened.push(s)},
     date:()=>"today",key:()=>"paper"};
   const draw=vm.runInNewContext(parts.get("desk-detail.js").split('  doc.addEventListener("dragend"')[0]+";drawDetail",context);

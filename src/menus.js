@@ -1,10 +1,11 @@
 // Return an idempotent closer. A native dismissal and a command may both fire.
 function openVocabularyContextMenu(doc,anchor,commands,point,onClose){
   if(!doc.createXULElement)return;
-  let popup,finished=false;
+  let popup,finished=false,cleanup;
   function finish(hide){
     if(finished)return;
     finished=true;
+    if(cleanup!==undefined)clearTimeout(cleanup);
     try {if(hide)popup?.hidePopup?.();}catch{}
     popup?.remove();
     onClose?.();
@@ -13,11 +14,17 @@ function openVocabularyContextMenu(doc,anchor,commands,point,onClose){
     popup=doc.createXULElement("menupopup");
     if(!popup.openPopup || !popup.openPopupAtScreen || !popup.hidePopup)return;
     popup.classList.add("zvb-notebook-context-menu");
-    popup.addEventListener("popuphidden",e=>{if(e.target===popup)finish(false);});
+    // XUL can hide the popup before it dispatches the selected item's command.
+    // Leave the item attached for that dispatch, but still clean up on Escape.
+    popup.addEventListener("popuphidden",e=>{
+      if(e.target!==popup||finished||cleanup!==undefined)return;
+      cleanup=setTimeout(()=>finish(false),0);
+    });
     for(const cmd of commands){
       const node=doc.createXULElement(cmd?"menuitem":"menuseparator");
       popup.append(node);
       if(!cmd)continue;
+      node.setAttribute("closemenu","none"); // Close explicitly in the command handler.
       node.setAttribute("label",cmd.label);
       node.setAttribute("data-action",cmd.id);
       if(cmd.disabled)node.setAttribute("disabled","true");
@@ -34,7 +41,7 @@ function openVocabularyContextMenu(doc,anchor,commands,point,onClose){
     return ()=>finish(true);
   }catch{finish(true);}
 }
-function wbHtmlMenu(book,anchor,commands,onClose){
+function wbHtmlMenu(book,anchor,commands,onClose,point){
   const doc=book.doc;
   const menu=book.region("zvb-detail-menu","menu",vt("word-actions"));
   const allowed=[];
@@ -45,6 +52,7 @@ function wbHtmlMenu(book,anchor,commands,onClose){
     closed=true;
     doc.removeEventListener("pointerdown",outside,true);
     doc.removeEventListener("focusin",outside);
+    doc.defaultView.removeEventListener("blur",close);
     menu.remove();
     onClose();
   }
@@ -56,9 +64,12 @@ function wbHtmlMenu(book,anchor,commands,onClose){
       menu.append(sep);
       continue;
     }
-    const button=book.button(command.id,symbols[command.id],()=>{
+    const button=book.button(command.id,symbols[command.id],event=>{
+      event.stopPropagation();
       if(closed||command.disabled)return;
-      close();anchor.focus();command.run();
+      close();
+      anchor.focus({preventScroll:true});
+      command.run();
     },true);
     button.disabled=!!command.disabled;
     button.setAttribute("role","menuitem");
@@ -72,10 +83,20 @@ function wbHtmlMenu(book,anchor,commands,onClose){
     if(e.key==="Escape"){close();anchor.focus();}
     else allowed[idx].focus();
   });
-  anchor.parentElement.append(menu);
+  // Render outside the scrollable list and its row buttons.
+  const root=book.root;
+  const bounds=root.getBoundingClientRect(),target=anchor.getBoundingClientRect();
+  Object.assign(menu.style,{top:"0px",left:"0px",right:"auto",maxWidth:"calc(100% - 8px)",maxHeight:"calc(100% - 8px)"});
+  root.append(menu);
+  const {width,height}=menu.getBoundingClientRect();
+  const x=point?.x??target.right-width,y=point?.y??target.bottom+4;
+  const top=y+height>bounds.bottom-4?(point?.y??target.top)-height-4:y;
+  menu.style.left=Math.max(4,Math.min(x-bounds.left,bounds.width-width-4))+"px";
+  menu.style.top=Math.max(4,Math.min(top-bounds.top,bounds.height-height-4))+"px";
+  doc.defaultView.addEventListener("blur",close);
   doc.addEventListener("pointerdown",outside,true);
   doc.addEventListener("focusin",outside);
-  allowed[0]?.focus();
+  allowed[0]?.focus({preventScroll:true});
   return close;
 }
 const wbMenuMethods={
@@ -99,8 +120,7 @@ const wbMenuMethods={
       anchor.setAttribute("aria-expanded","false");
       this.closeContextMenu=undefined;
     };
-    const native=openVocabularyContextMenu(this.doc,anchor,commands,point,reset);
-    this.closeContextMenu=native || (detail?wbHtmlMenu(this,anchor,commands,reset):undefined);
+    this.closeContextMenu=wbHtmlMenu(this,anchor,commands,reset,point);
     anchor.setAttribute("aria-expanded",String(!!this.closeContextMenu));
     return Boolean(this.closeContextMenu);
   },

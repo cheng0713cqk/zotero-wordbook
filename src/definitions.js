@@ -5,7 +5,7 @@ Object.assign(wbMarkdown.renderer.rules, {
   image: (list,i) => wbMarkdown.utils.escapeHtml(list[i].content)
 });
 function dictionaryMarkdownHTML(value) { return wbMarkdown.render(value); }
-function dictionaryMarkdownPreview(value) {
+function dictionaryMarkdownPreview(value,full=false) {
   const stream = wbMarkdown.parse(value,{});
   const title = stream.findIndex(t => t.tag==="h2" && t.nesting===1);
   const parts = [];
@@ -15,7 +15,7 @@ function dictionaryMarkdownPreview(value) {
       else parts.push(t.content || " ");
     }
   }
-  collect(title<0 ? stream : stream.slice(title+1,title+2));
+  collect(full||title<0 ? stream : stream.slice(title+1,title+2));
   return parts.join("").trim().replace(/\s+/g," ");
 }
 const wbMarkdownCache = new WeakMap();

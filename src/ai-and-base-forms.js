@@ -368,63 +368,76 @@ function queueAutoAIForms(store,id,createdAt,input){
   });
 }
 
-function openAIForms(doc,store,entry,readingFor,beforeSave){
-  const {body,close}=layer(doc,"AI 补全 · "+entry.word,true);
-  const win=doc.defaultView,controller=new win.AbortController();
-  close.after=()=>controller.abort();
-  const reading=readingFor(entry);
-  const includeMeaning=getPref("aiIncludeMeaning");
-  nodeWB(body,"p",includeMeaning?"发送单词、词性和释义。确认添加前，原有词形照常保留。"
-    :"仅发送单词和词性。确认添加前，原有词形照常保留。");
-  const status=nodeWB(body,"p","正在请求 AI…");
-  status.setAttribute("role","status");
-  const preview=nodeWB(body,"div");
-  const baseOptions=lineWB(body);
-  const tools=lineWB(body);
-  const settings=btnWB(tools,"打开 AI 设置",()=>{
-    close();
-    Zotero.Utilities.Internal.openPreferences("zvb-settings");
-  });
-  settings.hidden=true;
-  let markdown,baseForm;
-  const apply=btnWB(tools,"添加到词形",async()=>{
-    if(!markdown||!body.isConnected||apply.disabled)return;
-    apply.disabled=true;
-    try{
-      await beforeSave?.();
-      if(!body.isConnected)return;
-      await appendAIForms(store,entry.id,markdown,readingFor,baseForm);
-      close();
-    }catch(error){
-      status.textContent=error.message;
-      apply.disabled=false;
-    }
-  });
-  apply.disabled=true;
-  btnWB(tools,"取消",close);
-  void (async()=>{
-    try{
-      const result=await requestAIFormsForEntry(win,entry,reading,controller.signal);
-      if(controller.signal.aborted||!body.isConnected)return;
-      const parsed=parseAIForms(result);
-      markdown=parsed.markdown;
-      renderDictionaryMarkdown(preview,markdown);
-      const saved=store.snapshot().entries.find(item=>item.id===entry.id)?.baseForm;
-      if(saved)nodeWB(baseOptions,"small","保留已保存的原形："+saved);
-      else if(parsed.candidates.length===1){
-        baseForm=parsed.candidates[0];
-        nodeWB(baseOptions,"small","同时填入原形："+baseForm);
-      }else if(parsed.candidates.length>1){
-        nodeWB(baseOptions,"span","选择要填入的原形");
-        selectWB(baseOptions,[["","暂不填写"],...parsed.candidates.map(word=>[word,word])],"",value=>baseForm=value);
-      }
-      status.textContent="请检查生成内容，再添加到词形。";
-      apply.disabled=false;
-    }catch(error){
-      if(controller.signal.aborted||!body.isConnected)return;
-      status.textContent=error.message;
-      settings.hidden=false;
-    }
-  })();
-}
+const manualAIForms = new Map();
+const aiFormsButtonRefs=new Set();
+const aiFormsButtonData=new WeakMap();
 
+function addAIFormsButton(parent,store,entry,readingFor,beforeSave){
+  const button=btnWB(parent,"AI 补全",start);
+  for(const ref of aiFormsButtonRefs){
+    if(!ref.deref()?.isConnected)aiFormsButtonRefs.delete(ref);
+  }
+  aiFormsButtonRefs.add(new WeakRef(button));
+  aiFormsButtonData.set(button,{id:entry.id,store,beforeSave});
+  function update(job){
+    button.disabled=job?.pending??false;
+    button.textContent=job?.pending?"补全中…":job?.error?"补全失败 · 重试":"AI 补全";
+    button.title=job?.error??"";
+  }
+  function track(job){
+    job.buttons.add(new WeakRef(button));
+    update(job);
+  }
+  const current=manualAIForms.get(entry.id);
+  if(current?.createdAt===entry.createdAt)track(current);
+  function start(){
+    if(manualAIForms.get(entry.id)?.pending)return;
+    const job={createdAt:entry.createdAt,pending:true,buttons:new Set()};
+    manualAIForms.set(entry.id,job);
+    for(const ref of aiFormsButtonRefs){
+      const node=ref.deref(),binding=aiFormsButtonData.get(node);
+      if(binding?.id!==entry.id||binding.store!==store)continue;
+      job.buttons.add(ref);
+      node.disabled=true;
+      node.textContent="补全中…";
+      node.title="";
+    }
+    const active=()=>running&&manualAIForms.get(entry.id)===job;
+    const matches=row=>row?.createdAt===entry.createdAt&&row.word===entry.word;
+    autoAIQueue=autoAIQueue.then(async()=>{
+      if(!active())return;
+      const win=Zotero.getMainWindow();
+      const original=store.snapshot().entries.find(row=>row.id===entry.id);
+      if(!win||!matches(original))throw Error("词条已变化，无法补全。");
+      job.controller=new win.AbortController();
+      const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),job.controller.signal));
+      if(!active())return;
+      const flushes=new Set([beforeSave]);
+      for(const ref of job.buttons){
+        const node=ref.deref();
+        if(node?.isConnected)flushes.add(aiFormsButtonData.get(node)?.beforeSave);
+      }
+      for(const flush of flushes)await flush?.();
+      const base=parsed.candidates.length===1?parsed.candidates[0]:undefined;
+      await appendAIForms(store,entry.id,parsed.markdown,readingFor,base,row=>{
+        if(!matches(row))throw Error("词条已变化，无法添加词形。");
+        return active();
+      });
+      if(active()&&!win.closed)try{offerUndo(win.document,entry.word+" 的词形已补全");}catch(error){Zotero.logError?.(error);}
+    }).catch(error=>{
+      if(active())job.error=error.message;
+    }).finally(()=>{
+      if(manualAIForms.get(entry.id)!==job)return;
+      job.pending=false;
+      for(const ref of job.buttons){
+        const node=ref.deref();
+        if(!node?.isConnected)continue;
+        node.disabled=false;
+        node.textContent=job.error?"补全失败 · 重试":"AI 补全";
+        node.title=job.error??"";
+      }
+      job.buttons.clear();
+      if(!job.error)manualAIForms.delete(entry.id);
+    });
+  }
+}

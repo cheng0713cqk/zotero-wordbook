@@ -1,4 +1,4 @@
-Wordbook 2.1.4, local build. Public distribution pending provenance review.
+Wordbook 2.1.16, local build. Public distribution pending provenance review.
 Bundled Lucide 0.468.0 icons and markdown-it 15.2.2 browser distribution.
 License texts are included in the package. See PROVENANCE.md for scope.
 Changes by Wordbook contributors: independent build, reader and sidebar integration,
@@ -38,3 +38,15 @@ review queues, base-form conflicts, dictionary forms and filter status.
 No Ethereal Style XPI is included. The historical attribution above is retained.
 
 2.1.4 sets the maintainer, repository homepage and GitHub release update feed.
+
+2.1.5 fixes command handling for native menus in the word list and detail view.
+2.1.6 uses sidebar HTML buttons for row and detail actions.
+
+2.1.7 adds a full-width auto-sizing sidebar meaning editor.
+
+2.1.8 shows definitions in sidebar word tooltips.
+Sidebar status badges toggle learning state without opening the detail page.
+
+2.1.9 keeps definition tooltips inside the sidebar and separates state and detail clicks.
+
+2.1.10 restores the 2.1.7 list behavior and adds in-panel definition tooltips.

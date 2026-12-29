@@ -1,16 +1,35 @@
 function vocabularyMeaningInput(host){
-  const area=host.matches("textarea.zvb-meaning")?host:host.querySelector("textarea.zvb-meaning,editable-text.zvb-meaning textarea");
-  if(area)area.maxLength=100000;
-  return area;
+  return host.matches("textarea.zvb-meaning")?host:host.querySelector("textarea.zvb-meaning");
 }
 function wbMeaningField(doc,value){
-  const native=doc.createXULElement && doc.defaultView?.customElements?.get("editable-text");
-  const control=native?doc.createXULElement("editable-text"):createHTMLElement(doc,"textarea");
-  const settings={class:"zvb-meaning","aria-label":vt("meaning"),placeholder:vt("meaning-placeholder")};
-  if(native)Object.assign(settings,{multiline:"true","min-lines":3,"max-lines":10,value});
-  else {control.value=value;settings["no-native"]="true";}
-  for(const [name,text] of Object.entries(settings))control.setAttribute(name,String(text));
+  const control=createHTMLElement(doc,"textarea");
+  control.className="zvb-meaning";
+  control.maxLength=100000;
+  control.value=value??"";
+  control.setAttribute("aria-label",vt("meaning"));
+  control.setAttribute("placeholder",vt("meaning-placeholder"));
   return control;
+}
+function wbSizeMeaningField(field,win){
+  const fit=()=>{
+    if(!field.isConnected)return;
+    const scroll=field.scrollTop;
+    field.style.height="auto";
+    const height=field.scrollHeight+field.offsetHeight-field.clientHeight;
+    field.style.height=Math.min(300,Math.max(120,height))+"px";
+    field.scrollTop=scroll;
+  };
+  field.addEventListener("input",fit);
+  fit();
+  if(!win?.ResizeObserver)return;
+  let width=field.offsetWidth;
+  const observer=new win.ResizeObserver(()=>{
+    if(width===field.offsetWidth)return;
+    width=field.offsetWidth;
+    fit();
+  });
+  observer.observe(field);
+  return observer;
 }
 function wbPreviewOffset(doc,preview,event,text){
   const point=doc.caretPositionFromPoint?.(event.clientX,event.clientY);
@@ -56,7 +75,7 @@ const wbEditorMethods={
           beforeSave,renameHost:actions,itemID:this.actions.reader?.()?.itemID,
           afterSave:newId=>{if(this.alive && !this.review && (!this.selected||this.selected===item.id))this.show(newId);}
         });
-        btnWB(actions,"AI 补全",()=>openAIForms(this.doc,this.store,item,readingFor,beforeSave));
+        addAIFormsButton(actions,this.store,item,readingFor,beforeSave);
       }
       this.wbOpenField(item,panel,forms?"forms":"note",reading.forms);
     };
@@ -208,6 +227,7 @@ const wbEditorMethods={
     buttons.append(this.button("cancel-edit","close",cancel,true),this.button("save-meaning","check",save,true));
     wrap.append(label,buttons);
     this.body.append(wrap);
+    this.meaningObserver=wbSizeMeaningField(field,this.doc.defaultView);
     const input=vocabularyMeaningInput(field);
     if(opening)this.pendingMeaningFocus.input=input;
   },

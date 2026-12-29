@@ -1,39 +1,57 @@
-function openVocabularyRelationPicker(doc,store,entry,readingFor){
-  const {body,close}=layer(doc,"关联词 · "+entry.word,true);
-  body.classList.add("zvb-relation-picker");
-  const search=inputWB(body,"search","");
-  search.placeholder="搜索已收藏的单词或释义";
-  search.setAttribute("aria-label","搜索已收藏的单词或释义");
-  search.style.cssText="width:100%;padding:7px 9px;box-sizing:border-box";
+const relationColors={family:"#3973c4",confusable:"#ad6128",synonym:"#36826a",antonym:"#a44975",custom:"#7256a1"};
+function openVocabularyRelationPicker(doc,store,entry,readingFor,setMenu,anchor,preset,position){
+  const body=nodeWB(doc.getElementById("desk"),"div");
+  body.className="wb-rel-menu wb-rel-picker";
+  setMenu(body);
+  const close=()=>body.remove();
+  nodeWB(body,"strong","添加关联 · "+entry.word+(preset?" ↔ "+preset.word:""));
+  const search=preset?null:inputWB(body,"search","");
+  if(search)search.placeholder="搜索已收藏的单词或释义";
+  const list=search&&nodeWB(body,"div",null,"max-height:22vh;overflow:auto");
   const options=lineWB(body);
-  const typeLabel=nodeWB(options,"label","关系类型 ");
-  const type=selectWB(typeLabel,Object.entries(vocabularyRelationTypes),"family");
-  const note=inputWB(body,"text","");
+  const types=new Map();
+  let chosen=preset?.id,type="family",adding=false;
+  for(const [key,label] of Object.entries(vocabularyRelationTypes)){
+    const button=btnWB(options,label,()=>{type=key;refresh();});
+    button.style.color=relationColors[key];
+    types.set(key,button);
+  }
+  const note=nodeWB(body,"textarea");
   note.placeholder="关联说明（可选）";
   note.setAttribute("aria-label","关联说明");
+  note.rows=3;
   note.maxLength=500;
-  note.style.cssText="width:100%;padding:7px 9px;box-sizing:border-box";
-  const list=nodeWB(body,"div",null,"max-height:40vh;overflow:auto;margin-top:8px");
-  const status=nodeWB(body,"p");
+  const status=nodeWB(body,"small");
   status.setAttribute("role","status");
   const tools=lineWB(body);
-  let chosen,adding=false;
+  tools.style.justifyContent="flex-end";
+  btnWB(tools,"取消",close);
   const submit=btnWB(tools,"添加关联",async()=>{
-    if(adding||!chosen||!body.isConnected)return;
+    if(adding||!chosen||!type||!body.isConnected)return;
     adding=submit.disabled=true;
-    status.textContent="";
     try{
-      await addVocabularyRelation(store,entry.id,chosen,type.value,note.value);
+      await addVocabularyRelation(store,entry.id,chosen,type,note.value,position);
       close();
     }catch(error){
       status.textContent=error.message;
-    }finally{
-      adding=false;
-      submit.disabled=!chosen;
+      adding=submit.disabled=false;
     }
   });
-  btnWB(tools,"取消",close);
-
+  submit.style.cssText="background:#2861d8;color:white;padding:6px 12px;border:0;border-radius:6px";
+  function refresh(){
+    const used=new Set(activeVocabularyRelations(store.snapshot(),entry)
+      .filter(row=>row.other.id===chosen).map(row=>row.link.type));
+    for(const [key,b] of types)b.disabled=used.has(key);
+    if(!type||used.has(type))type=[...types.keys()].find(key=>!used.has(key));
+    for(const [key,b] of types)b.setAttribute("aria-pressed",String(key===type));
+    submit.disabled=adding||!chosen||!type;
+    status.textContent=!type?"已添加全部关联类型":used.size?"已有关联类型不可重复添加":"";
+  }
+  body.onkeydown=e=>{
+    e.stopPropagation();
+    if(e.key==="Escape"){e.preventDefault();close();}
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();submit.click();}
+  };
   function draw(){
     const data=store.snapshot();
     const query=wbKey(search.value);
@@ -41,7 +59,7 @@ function openVocabularyRelationPicker(doc,store,entry,readingFor){
       .sort((a,b)=>a.word.localeCompare(b.word));
     const shown=available.slice(0,80);
     if(!shown.some(item=>item.id===chosen))chosen=undefined;
-    submit.disabled=adding||!chosen;
+    refresh();
     list.replaceChildren();
     if(!shown.length)nodeWB(list,"p","没有匹配的词条");
     for(const item of shown){
@@ -49,7 +67,7 @@ function openVocabularyRelationPicker(doc,store,entry,readingFor){
       const button=btnWB(list,item.word,()=>{
         chosen=item.id;
         for(const option of list.children)option.setAttribute("aria-pressed",String(option.dataset.id===chosen));
-        submit.disabled=adding;
+        refresh();
       });
       button.dataset.id=item.id;
       button.setAttribute("aria-pressed",String(chosen===item.id));
@@ -60,12 +78,50 @@ function openVocabularyRelationPicker(doc,store,entry,readingFor){
     }
     if(available.length>shown.length)nodeWB(list,"small","继续输入关键词以缩小范围。");
   }
-  nodeWB(body,"style",".zvb-relation-picker button[aria-pressed=true][data-id]{background:light-dark(#e8efff,#243762)!important;border-color:#3974db!important}");
-  search.addEventListener("input",draw);
-  const stop=store.subscribe(draw);
-  close.after=stop;
-  draw();
-  search.focus();
+  if(search){search.addEventListener("input",draw);draw();}
+  else refresh();
+  const win=doc.defaultView;
+  body.style.left=Math.max(0,Math.min(anchor.left,win.innerWidth-body.offsetWidth-8))+"px";
+  body.style.top=Math.max(0,Math.min(anchor.bottom,win.innerHeight-body.offsetHeight-8))+"px";
+  (search||note).focus();
+}
+
+function bindWordRelationDrop(section,rows,entry,getDrag,open){
+  const pane=section.parentNode;
+  let marked;
+  function clear(){
+    section.classList.remove("wb-rel-target");
+    if(marked)delete marked.dataset.drop;
+    marked=null;
+  }
+  function locate(e){
+    clear();
+    const drag=getDrag();
+    if(!drag?.wordId||drag.wordId===entry.id)return;
+    if(!drag.revealed){
+      drag.revealed=true;
+      section.open=true;
+      section.scrollIntoView({block:"nearest"});
+    }
+    drag.clearDrop=clear;
+    section.classList.add("wb-rel-target");
+    if(!section.contains(e.target))return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect="copy";
+    marked=e.target.closest(".wb-rel-row");
+    if(!rows.has(marked)){marked=null;return {};}
+    const rect=marked.getBoundingClientRect();
+    const after=e.clientY>rect.top+rect.height/2;
+    marked.dataset.drop=after?"after":"before";
+    return {link:rows.get(marked),after};
+  }
+  pane.ondragover=locate;
+  pane.ondragleave=e=>{if(!pane.contains(e.relatedTarget))clear();};
+  section.ondrop=e=>{
+    const pos=locate(e);
+    clear();
+    if(pos)open({left:e.clientX,bottom:e.clientY},getDrag().wordId,pos.link?pos:undefined);
+  };
 }
 
 function vocabularyGraphData(data,entry,showAll){
@@ -154,7 +210,7 @@ function openVocabularyGraph(doc,store,entry,readingFor,select){
     parent.append(node);
     return node;
   }
-  const colors={family:"#3973c4",confusable:"#ad6128",synonym:"#36826a",antonym:"#a44975",custom:"#7256a1"};
+  const colors=relationColors;
   nodeWB(body,"style",`
 .zvb-word-graph svg.wbg-canvas{display:block;width:100%;height:min(54vh,540px);min-height:170px;background:light-dark(#f8fafd,#252b34);border:1px solid #8884;border-radius:9px;touch-action:none;cursor:grab}
 .zvb-word-graph svg.wbg-canvas[data-panning]{cursor:grabbing}
@@ -335,26 +391,134 @@ function openVocabularyGraph(doc,store,entry,readingFor,select){
   localButton.focus();
 }
 
-function renderVocabularyRelations(parent,data,store,entry,readingFor,select){
+function bindRelationDrag(list,rows,move){
+  const doc=list.ownerDocument,win=doc.defaultView;
+  const pane=list.closest("article");
+  list.addEventListener("pointerdown",event=>{
+    if(event.button!==0||!event.isPrimary)return;
+    const row=event.target.closest(".wb-rel-row");
+    if(!row||event.target.closest("button:not(.wb-rel-grip)"))return;
+    const grip=event.target.closest(".wb-rel-grip");
+    const id=event.pointerId;
+    let active=false,target,after,y=event.clientY,frame;
+    function clear(){
+      target?.removeAttribute("data-drop");
+      target=null;
+    }
+    function locate(){
+      clear();
+      for(const candidate of rows.keys()){
+        const rect=candidate.getBoundingClientRect();
+        if(y<=rect.bottom||candidate===list.lastElementChild){
+          if(candidate===row)return;
+          target=candidate;
+          after=y>rect.top+rect.height/2;
+          target.dataset.drop=after?"after":"before";
+          return;
+        }
+      }
+    }
+    function scroll(){
+      if(!row.isConnected)return finish();
+      const rect=pane.getBoundingClientRect();
+      const step=y<rect.top+30?-8:y>rect.bottom-30?8:0;
+      if(step){pane.scrollTop+=step;locate();}
+      frame=win.requestAnimationFrame(scroll);
+    }
+    function start(){
+      if(!row.isConnected)return finish();
+      active=true;
+      row.classList.add("wb-rel-moving");
+      row.setPointerCapture(id);
+      scroll();
+    }
+    const timer=win.setTimeout(start,grip?0:300);
+    function drag(e){
+      if(e.pointerId!==id)return;
+      if(!active){
+        if(!grip&&Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY)>6)finish();
+        return;
+      }
+      e.preventDefault();
+      y=e.clientY;
+      locate();
+    }
+    function finish(e){
+      if(e?.pointerId!=null&&e.pointerId!==id)return;
+      win.clearTimeout(timer);
+      win.cancelAnimationFrame(frame);
+      win.removeEventListener("pointermove",drag,true);
+      for(const type of ["pointerup","pointercancel","blur"])win.removeEventListener(type,finish,true);
+      row.classList.remove("wb-rel-moving");
+      if(row.hasPointerCapture(id))row.releasePointerCapture(id);
+      if(active&&target&&row.isConnected&&e?.type==="pointerup")
+        move(rows.get(row),rows.get(target),after).catch(report);
+      clear();
+    }
+    win.addEventListener("pointermove",drag,true);
+    for(const type of ["pointerup","pointercancel","blur"])win.addEventListener(type,finish,true);
+  });
+}
+function renderVocabularyRelations(parent,data,store,entry,readingFor,select,setMenu,getDrag){
   const doc=parent.ownerDocument;
   const tools=lineWB(parent);
-  btnWB(tools,"＋ 关联词",()=>openVocabularyRelationPicker(doc,store,entry,readingFor));
+  const rows=new Map();
+  function open(anchor,id,position){
+    const preset=id&&data.entries.find(item=>item.id===id);
+    if(id&&!preset)return;
+    openVocabularyRelationPicker(doc,store,entry,readingFor,setMenu,anchor,preset,position);
+  }
+  const add=btnWB(tools,"＋ 关联词",()=>open(add.getBoundingClientRect()));
+  bindWordRelationDrop(parent,rows,entry,getDrag,open);
   btnWB(tools,"查看图谱",()=>openVocabularyGraph(doc,store,entry,readingFor,select));
   const links=activeVocabularyRelations(data,entry);
-  if(!links.length)nodeWB(parent,"small","还没有关联词。");
-  for(const {link,other} of links){
-    const row=lineWB(parent);
-    row.style.cssText+=";padding:5px 0;border-bottom:1px solid var(--line)";
-    const navigate=btnWB(row,other.word,()=>select(other.id));
-    navigate.style.cssText="text-align:start;padding:2px 0;border:0;background:none;color:var(--blue,LinkText);font:inherit;font-weight:650;cursor:pointer";
-    const reading=readingFor(other);
-    if(reading.partOfSpeech)nodeWB(row,"small",reading.partOfSpeech);
-    nodeWB(row,"small",vocabularyRelationTypes[link.type]);
-    const remove=btnWB(row,"解除关联",()=>removeVocabularyRelation(store,link));
-    remove.style.marginInlineStart="auto";
-    const preview=dictionaryMarkdownPreview(reading.meaning);
-    if(preview)nodeWB(row,"div",preview,"flex-basis:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
-    if(link.note)nodeWB(row,"small",link.note,"flex-basis:100%;overflow-wrap:anywhere");
+  if(!links.length)return nodeWB(parent,"small","还没有关联词。");
+  const list=nodeWB(parent,"div");
+  function menuAt(anchor,options){
+    const popup=nodeWB(doc.getElementById("desk"),"div");
+    setMenu(popup);
+    popup.className="wb-rel-menu";
+    for(const [label,run] of options){
+      const option=btnWB(popup,label,()=>{popup.remove();return run();});
+      option.className="nav";
+    }
+    const rect=anchor.getBoundingClientRect();
+    popup.style.left=Math.max(0,rect.right-popup.offsetWidth)+"px";
+    popup.style.top=Math.max(0,Math.min(rect.bottom,doc.defaultView.innerHeight-popup.offsetHeight))+"px";
   }
+  for(const {link,other} of links){
+    const row=nodeWB(list,"div");
+    row.className="wb-rel-row";
+    rows.set(row,link);
+    const grip=nodeWB(row,"span","⠿");
+    grip.className="wb-rel-grip";
+    grip.title="拖动排序";
+    const text=nodeWB(row,"div",null,"min-width:0");
+    const navigate=btnWB(text,other.word,()=>select(other.id));
+    navigate.style.cssText="padding:0;border:0;background:none;color:var(--blue,LinkText);font:inherit;font-weight:650;cursor:pointer";
+    const reading=readingFor(other);
+    if(reading.partOfSpeech)nodeWB(text,"small"," "+reading.partOfSpeech);
+    const preview=dictionaryMarkdownPreview(reading.meaning);
+    if(preview)nodeWB(text,"div",preview,"white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
+    if(link.note)nodeWB(text,"small",link.note,"overflow-wrap:anywhere");
+    const typeButton=btnWB(row,vocabularyRelationTypes[link.type]+" ▾",()=>menuAt(typeButton,
+      Object.entries(vocabularyRelationTypes).map(([type,label])=>[
+        (type===link.type?"✓ ":"")+label,()=>editVocabularyRelation(store,link,{type})
+      ])));
+    const color=relationColors[link.type];
+    typeButton.style.cssText+=";color:color-mix(in srgb,"+color+" 75%,CanvasText);background:color-mix(in srgb,"+color+" 14%,Canvas);border-color:"+color+"66";
+    const more=btnWB(row,"⋯",()=>menuAt(more,[
+      ["编辑关联说明",()=>{
+        const {body,close}=layer(doc,"关联说明 · "+other.word,true);
+        const note=inputWB(body,"text",link.note);
+        note.maxLength=500;
+        note.style.width="100%";
+        btnWB(body,"保存",async()=>{await editVocabularyRelation(store,link,{note:note.value});close();});
+        note.focus();
+      }],
+      ["解除关联",()=>removeVocabularyRelation(store,link)]
+    ]));
+    more.title="更多操作";
+  }
+  bindRelationDrag(list,rows,(source,target,after)=>moveVocabularyRelation(store,entry.relationId,source,target,after));
 }
-

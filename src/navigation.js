@@ -97,9 +97,12 @@ const wbNavigationMethods={
   },
   render(){
     if(!this.alive)return;
+    this.wbHideDefinition();
     this.closeContextMenu?.();
     this.closeContextMenu=undefined;
     const previous=this.wbRemember();
+    this.meaningObserver?.disconnect();
+    this.meaningObserver=undefined;
     this.supplementUI?.dispose();
     this.wbCounts();
     const key=this.review?this.review.ids[this.review.index]:this.selected;

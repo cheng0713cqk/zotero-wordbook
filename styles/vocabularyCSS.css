@@ -135,7 +135,7 @@ ${tagDialogCSS}
 .zvb-tab-content{margin-top:12px;font:13px/1.7 system-ui}
 .zvb-supplement-preview{cursor:text;min-height:30px;padding-block:3px}
 .zvb-supplement-preview[data-empty=true]::before{content:attr(data-placeholder);color:var(--wb-muted)}
-.zvb-notebook :is(textarea.zvb-note,textarea.zvb-meaning,editable-text.zvb-meaning){display:block;width:100%;min-height:64px;padding:6px;border:1px solid var(--wb-line);border-radius:6px;background:transparent;resize:vertical}
+.zvb-notebook textarea.zvb-note{display:block;width:100%;min-height:64px;padding:6px;border:1px solid var(--wb-line);border-radius:6px;background:transparent;resize:vertical}
 .zvb-notebook .zvb-primary,.zvb-review-actions [data-action=remembered].zvb-button{background:var(--wb-blue);color:white}
 .zvb-notebook .zvb-secondary,.zvb-notebook .zvb-review-actions .zvb-button:not([data-action=remembered]){background:var(--wb-soft)}
 .zvb-review-actions .zvb-button{flex:1}
@@ -171,7 +171,19 @@ ${tagDialogCSS}
 .zvb-notebook .zvb-scope-bar .zvb-button{font-size:12px}
 .zvb-notebook .zvb-tab-content .zvb-supplement-preview{overflow-wrap:anywhere}
 .zvb-notebook .zvb-edit-label{display:block}
-.zvb-notebook .zvb-edit-actions{margin-top:6px}
+.zvb-notebook .zvb-edit textarea.zvb-meaning{
+ display:block;appearance:none;box-sizing:border-box;width:100%;min-height:120px;max-height:300px;
+ padding:9px 11px;margin:6px 0 0;border:1px solid var(--wb-line);border-radius:8px;
+ font:inherit;line-height:1.65;overflow-wrap:anywhere;overflow-y:auto;resize:none;
+ color:inherit;background:var(--wb-card);box-shadow:none
+}
+.zvb-notebook .zvb-edit textarea.zvb-meaning:focus{outline:none;border-color:var(--wb-blue);box-shadow:0 0 0 1px var(--wb-blue)}
+.zvb-notebook .zvb-edit-actions{margin-top:10px;gap:8px;flex-wrap:wrap}
+.zvb-notebook .zvb-edit-actions .zvb-button{padding:6px 12px;background:var(--wb-soft)}
+.zvb-notebook .zvb-edit-actions [data-action=save-meaning]{background:#2563d9;color:#fff;font-weight:600}
+.zvb-notebook .zvb-edit-actions .zvb-button:hover{background:var(--wb-line)}
+.zvb-notebook .zvb-edit-actions [data-action=save-meaning]:hover{background:#194fb9}
+.zvb-notebook .zvb-edit-actions .zvb-button:focus-visible{outline:2px solid var(--wb-blue);outline-offset:2px}
 .zvb-notebook .zvb-review-divider{padding-top:0}
 .zvb-notebook .zvb-title,.zvb-notebook .zvb-row-word{overflow-wrap:anywhere}
 .zvb-notebook .zvb-review-actions [data-action=remembered]:hover{color:white;background:var(--wb-blue)}
@@ -179,3 +191,12 @@ ${tagDialogCSS}
 .zvb-notebook .zvb-st-action-menu{padding:4px}
 
 .zvb-current-paper { display:inline-block; font-size:10px; color:var(--fill-secondary,#666); background:var(--fill-quinary,rgba(128,128,128,.12)); border-radius:4px; padding:2px 4px; }
+
+
+.zvb-notebook .zvb-definition-tip{
+ position:absolute;z-index:8;inset-inline:10px;top:0;pointer-events:none;
+ max-height:calc(100% - 12px);overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;
+ font:inherit;line-height:1.55;padding:8px 10px;border-radius:7px;
+ background:var(--wb-card);color:var(--fill-primary,CanvasText);border:1px solid var(--wb-line);
+ box-shadow:0 2px 8px #0002
+}

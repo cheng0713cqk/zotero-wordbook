@@ -150,7 +150,7 @@
       r.onclick=e=>clickRow(e,x);
       r.oncontextmenu=e=>{e.preventDefault();if(!chosen.has(x.id))clickRow({},x);context(e,x);};
       r.draggable=true;
-      r.ondragstart=e=>{drag={words:chosen.has(x.id)?new Set(chosen):new Set([x.id])};e.dataTransfer.setData("text/plain",x.word);};
+      r.ondragstart=e=>{drag={wordId:x.id,words:chosen.has(x.id)?new Set(chosen):new Set([x.id])};e.dataTransfer.setData("text/plain",x.word);};
       const values=content(x);
       if(table){
         const audioColumn=prefs.cols.includes("单词")?"单词":prefs.cols[0];

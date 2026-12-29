@@ -23,14 +23,29 @@ function filterVocabulary(items,input,paper) {
     return item.sources.some(ref=>match(ref.meaning)||match(ref.title));
   });
 }
+const sidebarSortOptions=["newest","oldest","updated-desc","updated-asc","word-asc","word-desc",
+  "pos-asc","pos-desc","papers-desc","papers-asc","sources","sources-asc"];
+
 function vocabularyView(items,input,paper,mode,order) {
   let result=filterVocabulary(items,input,paper);
   if (mode!=="all") result=result.filter(row=>row.mastered===(mode==="mastered"));
+  const field=order.split("-")[0];
+  const ascending=order==="oldest"||order.endsWith("-asc");
+  const value=row=>{
+    switch(field){
+      case "word": return row.word;
+      case "pos": return vocabularyEntryReading(row,vocabularyMeaning(row,paper)).partOfSpeech;
+      case "updated": return row.updatedAt??row.createdAt;
+      case "papers": return new Set(row.sources.map(ref=>JSON.stringify([ref.libraryID,ref.attachmentKey]))).size;
+      case "sources": return row.sources.length;
+      default: return row.createdAt;
+    }
+  };
+  const values=new Map(result.map(row=>[row,value(row)]));
   return result.sort((left,right)=>{
-    if (order==="sources" && left.sources.length!==right.sources.length)
-      return right.sources.length-left.sources.length;
-    if (left.createdAt===right.createdAt) return left.id.localeCompare(right.id);
-    return (left.createdAt-right.createdAt)*(order==="oldest"?1:-1);
+    const a=values.get(left),b=values.get(right);
+    const comparison=typeof a==="number"?a-b:a.localeCompare(b,undefined,{sensitivity:"base"});
+    return comparison*(ascending?1:-1)||right.createdAt-left.createdAt||left.id.localeCompare(right.id);
   });
 }
 function vocabularySourceGroups(refs,paper) {

@@ -35,6 +35,7 @@ class VocabularyNotebook {
       this.buildHeader(settings);
       this.buildFilters();
       this.body=this.wbNode("div","zvb-body");
+      this.body.addEventListener("scroll",()=>this.wbHideDefinition());
       this.status=this.wbNode("div","zvb-status");
       this.status.setAttribute("role","status");
       this.root.append(this.body,this.status);
@@ -112,7 +113,7 @@ class VocabularyNotebook {
     this.closeScope();
     const group=this.region("zvb-view-group","group",vt("sort"));
     group.append(this.wbNode("span","zvb-menu-label",vt("sort")));
-    for(const sort of ["newest","oldest","sources"]){
+    for(const sort of sidebarSortOptions){
       const option=this.button("sort-"+sort,null,()=>{
         this.resetList({sort});
         this.scopeButton.focus({preventScroll:true});
@@ -281,8 +282,11 @@ class VocabularyNotebook {
   }
   destroy(){
     if(!this.alive)return;
+    this.wbHideDefinition();
     this.alive=false;
     for(const off of this.releases.splice(0).reverse())attempt(off);
+    this.meaningObserver?.disconnect();
+    this.meaningObserver=undefined;
     this.supplementUI?.dispose();
     for(const [field,state] of Object.entries(this.supplementEditors)){
       for(const id of state.drafts.keys())this.saveSupplement(id,field);

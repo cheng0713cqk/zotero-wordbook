@@ -36,8 +36,8 @@ const deskFields={
   }
 };
 function flush(){edit?.finish();}
-async function wbDeskBeforeSave(id){
-  flush();
+async function wbDeskBeforeSave(id,flushAll=true){
+  if(flushAll||edit?.id===id)flush();
   const fields=Object.keys(deskFields.supplementEditors);
   await Promise.all(fields.map(field=>deskFields.saveSupplement(id,field)));
   if(fields.some(field=>deskFields.supplementEditors[field].drafts.has(id)))

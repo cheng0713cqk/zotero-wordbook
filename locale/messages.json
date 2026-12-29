@@ -82,6 +82,42 @@
       "zh-CN": "最近收藏",
       "en-US": "Newest first"
     },
+    "sort-word-asc": {
+      "zh-CN": "单词 A → Z",
+      "en-US": "Word A → Z"
+    },
+    "sort-word-desc": {
+      "zh-CN": "单词 Z → A",
+      "en-US": "Word Z → A"
+    },
+    "sort-pos-asc": {
+      "zh-CN": "词性 A → Z",
+      "en-US": "Part of speech A → Z"
+    },
+    "sort-pos-desc": {
+      "zh-CN": "词性 Z → A",
+      "en-US": "Part of speech Z → A"
+    },
+    "sort-updated-desc": {
+      "zh-CN": "最近修改",
+      "en-US": "Recently modified"
+    },
+    "sort-updated-asc": {
+      "zh-CN": "最早修改",
+      "en-US": "Earliest modified"
+    },
+    "sort-papers-desc": {
+      "zh-CN": "文献最多",
+      "en-US": "Most papers"
+    },
+    "sort-papers-asc": {
+      "zh-CN": "文献最少",
+      "en-US": "Fewest papers"
+    },
+    "sort-sources-asc": {
+      "zh-CN": "出处最少",
+      "en-US": "Fewest occurrences"
+    },
     "earliest": {
       "zh-CN": "最早收藏",
       "en-US": "Oldest first"

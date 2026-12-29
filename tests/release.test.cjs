@@ -43,7 +43,7 @@ test("bold form labels retain continuation lines, fenced blocks remain literal",
 });
 test("both locales cover every published command and use distinct namespaced keys",()=>{
   const {paths,catalog,localize}=vm.runInNewContext(parts.get("strings.js")+"\n({paths:wbMessagePaths,catalog:wbCatalog,localize:wbLocalize})");
-  assert.equal(new Set(Object.values(paths)).size,110);
+  assert.equal(new Set(Object.values(paths)).size,Object.keys(paths).length);
   for(const [command,path] of Object.entries(paths)){
     const [group,name]=path.split(".");
     for(const locale of ["zh-CN","en-US"]){
