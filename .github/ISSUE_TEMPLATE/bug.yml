@@ -1,0 +1,55 @@
+name: 问题反馈 / Bug report
+description: 报告可以复现的功能异常
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "公开内容请先脱敏。不要上传 API Key、词库、论文、个人路径或完整日志。安全问题请参阅 [SECURITY.md](https://github.com/cheng0713cqk/zotero-wordbook/blob/main/SECURITY.md)。"
+  - type: input
+    id: wordbook
+    attributes:
+      label: "Wordbook 版本"
+    validations:
+      required: true
+  - type: input
+    id: zotero
+    attributes:
+      label: "Zotero 版本"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: "操作系统及版本"
+    validations:
+      required: true
+  - type: input
+    id: translation
+    attributes:
+      label: "是否安装 Translate for Zotero、版本和翻译服务名称（如有关）"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: "复现步骤（请使用虚构词条）"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "预期结果"
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "实际结果"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: "脱敏截图或精简错误信息"
+    validations:
+      required: false

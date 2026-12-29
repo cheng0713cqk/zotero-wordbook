@@ -1,4 +1,8 @@
-# Wordbook 2.1.16 来源说明
+# Wordbook 来源说明
+
+## 当前状态
+
+公开版本已存在。早期审查提出的继承代码许可问题尚未解决，发布记录不能证明授权。下列说明区分可核实的重构记录与仍缺少的证据。在确认来源之前建议暂停进一步公开发行。
 
 本版沿用 Wordbook 1.x 和 2.0.x 的部分代码与数据格式。构建已独立，历史来源记录仍保留。复核使用用户提供的 Style 6.1.16 中可读脚本及语言资源，未取得 6.1.7 对应源码。未比对加密内容。相似性检查不能证明独立创作或分发许可。
 
@@ -10,7 +14,7 @@
 
 ## 历史记录 · 组件来源核查 · 2026-12-27
 
-**暂缓公开源码、网页及 XPI。** 既有 Wordbook 1.4.14 安装包中的 NOTICE 自述基于 Polygon 的 Ethereal Style 6.1.7 单词本组件。该记录不能证明具体文件来自哪套授权。Wordbook 独立维护，未获官方背书。
+**当时的审查建议为暂缓公开源码、网页及 XPI，相关依据如下。** 既有 Wordbook 1.4.14 安装包中的 NOTICE 自述基于 Polygon 的 Ethereal Style 6.1.7 单词本组件。该记录不能证明具体文件来自哪套授权。Wordbook 独立维护，未获官方背书。
 
 1. [公开仓库快照](https://github.com/MuiseDestiny/zotero-style/tree/ca397ac7d53b51dc0f0c5b25f7ccf3d8aa987cbf) 的 package.json 标注 2.6.7 和 AGPL-3.0-or-later。检查公开分支和标签未定位 6.1.7 的对应源代码。
 2. [Gitee 发行提交](https://gitee.com/MuiseDestiny/plugins/commit/736719179c1c73029bc6828fdf448cbb97346c65) 的 [更新清单](https://gitee.com/MuiseDestiny/plugins/blob/736719179c1c73029bc6828fdf448cbb97346c65/update.json) 标记 6.1.7，源提交为 20f5f0a03e00583f49b33b5db714fac15e1b42d2。该源提交未出现在本次获取的公开 Git 历史中。

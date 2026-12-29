@@ -1,0 +1,25 @@
+name: 功能建议 / Feature request
+description: 描述使用场景及希望改善的地方
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: "公开内容请先脱敏。不要上传 API Key、词库、论文、个人路径或完整日志。安全问题请参阅 [SECURITY.md](https://github.com/cheng0713cqk/zotero-wordbook/blob/main/SECURITY.md)。"
+  - type: textarea
+    id: scenario
+    attributes:
+      label: "你在什么情况下遇到困难？"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "希望如何操作？"
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: "已有做法和其他方案"
+    validations:
+      required: false

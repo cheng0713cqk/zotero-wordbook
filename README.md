@@ -1,42 +1,43 @@
+<p align="center"><img src="addon/wordbook.svg" width="76" alt="Wordbook"></p>
+
 # Wordbook · Zotero 单词本
 
-在 Zotero 阅读论文时收藏单词和短语，保留原句与文献位置，复习时可以回到原文。
+[English](README_EN.md) · [下载插件](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest) · [使用指南](docs/guide.md) · [更新记录](CHANGELOG.md) · [问题反馈](https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose)
 
-## 用法
+[![Release](https://img.shields.io/github/v/release/cheng0713cqk/zotero-wordbook)](https://github.com/cheng0713cqk/zotero-wordbook/releases)
+[![下载量](https://img.shields.io/github/downloads/cheng0713cqk/zotero-wordbook/total)](https://github.com/cheng0713cqk/zotero-wordbook/releases)
+![Zotero 10–11](https://img.shields.io/badge/Zotero-10%E2%80%9311-b32632)
+[![测试与构建](https://github.com/cheng0713cqk/zotero-wordbook/actions/workflows/test.yml/badge.svg)](https://github.com/cheng0713cqk/zotero-wordbook/actions/workflows/test.yml)
 
-- 在阅读器中划词并点「收藏」。在侧栏切换「当前论文」和「全部生词」。
-- 在独立窗口按标签、来源文献或时间筛选。展开词条查看词形、笔记和论文中的用法。
-- 手动关联词条，打开图谱查看关系。删除的词条可在回收站中恢复。
-- 进入复习后按空格显示释义，用左右方向键评分。可在设置中修改快捷键，也可以导出 Anki 文本。
+在论文里遇到 **absorption**，划词收藏时一起保存原句和出处。下次读到它，悬停就能看释义。复习时点击来源，可以回到当初读到它的那一页。
 
-## 安装与数据
+![独立窗口按标签和论文整理词条，右侧展示原句与词形](docs/images/manager.png)
 
-支持 Zotero 10 和 11。[下载最新正式版](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest)中的 XPI，在 Zotero 插件管理器中选择「从文件安装插件」。
+> 图片使用插件组件、模拟阅读页面和虚构词库演示。未使用真实论文或用户数据。兼容范围来自插件清单，实际界面随平台和主题变化。
 
-**从 2.1.3 升级需要手动安装一次。** 旧版使用的是占位更新地址。从 2.1.4 起，Zotero 可按插件管理器中的更新设置，从 GitHub 最新正式版检查更新。
+## 安装与升级
 
-升级前请备份 Zotero 数据目录里的 `zotero-wordbook.json`。升级沿用已有词库与设置，请勿同时安装多个副本。
+1. 从[最新正式版](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest)的 **Assets** 下载文件名以 **.xpi** 结尾的附件。
+2. 打开 Zotero 插件管理器，从齿轮菜单选择「从文件安装插件」，选中下载的 XPI。
+3. 打开 PDF，选中一个单词，点「收藏」。按 **Alt + Shift + B** 打开独立窗口。
 
-查词依赖 Translate for Zotero。AI 词形补全是可选功能，使用前请查看[数据与隐私](PRIVACY.md)。提交反馈时请移除 API Key、个人路径、词库和论文内容。
+升级前备份 Zotero 数据目录中的 `zotero-wordbook.json`。从 2.1.3 升级需要手动安装一次。2.1.4 起支持从 GitHub 检查更新。请勿同时安装多个副本。
 
-## 构建
-使用 Node.js 24 和 PowerShell 7，在本目录执行。无需 npm、网络、旧项目或 Style 插件。
+## 阅读、整理与复习
 
-    node --test tests/*.test.cjs
-    pwsh -NoProfile -File scripts/build.ps1
+| 阅读时查看释义 | 用图谱辨析易混词 |
+| --- | --- |
+| ![高亮与悬停卡片](docs/images/hover.png) | ![手动建立的单词关系](docs/images/graph.png) |
+| 可调整高亮依据、样式与悬停延迟，点击喇叭听发音。 | 选中一个词，将另一个词拖到右侧「关联词」区域，填写类型和说明。 |
 
-安装包位于 dist。如目标文件已存在，请用 -OutputDirectory 指定其他输出目录。Zotero 插件管理器中选择从文件安装 XPI。
+- **整理词库**　按论文、时间、标签、状态筛选，切换卡片或表格。左拖添加标签，误删可从回收站恢复。
+- **补全词形**　可手填原形，也可配置自己的 AI 服务后台补全。查看「待改原形」后逐条决定是否改名。
+- **复习与导出**　按空格显示释义，按 ← 再看看、→ 本轮记住了。可导出供 Anki 导入的文本。
 
-发布正式版时，将同一次构建生成的 XPI 与 updates.json 一起上传到对应的 v版本号 Release，并将其设为 Latest。更新清单包含 XPI 的 SHA-256。
+查词依赖 Translate for Zotero。AI 为可选功能，在线发音、翻译和 AI 涉及向外部服务发送数据。使用前请阅读[数据与隐私](PRIVACY.md)。
 
-## 功能检查
-在 Zotero 中打开 PDF，检查侧栏、划词、发音、悬停和复习，随后检查管理窗口的筛选、关联和回收站。翻译依赖另装的 Translate for Zotero。AI 仅在配置后使用，详见 PRIVACY.md。
+## 开发与来源
 
-授权信息见 NOTICE.txt、PROVENANCE.md 及各资源许可。未确认可公开分发。
+[构建与贡献](CONTRIBUTING.md) · [发布流程](docs/releasing.md) · [安全反馈](SECURITY.md) · [演示页源码](docs/index.html)
 
-
-## 2.1.3 更新
-
-修复论文原句截断、详情分区缺失、当前论文标识、复习队列覆盖、同名原形冲突、词形筛选和筛选状态提示。相关回归测试位于 tests 目录。
-
-[历史来源](PROVENANCE.md) · [第三方声明](NOTICE.txt) · [许可文本](LICENSE)
+项目保留 [AGPL v3 文本](LICENSE)和[第三方声明](NOTICE.txt)。早期版本涉及 Ethereal Style，部分历史代码的分发依据仍待确认，详见[来源记录](PROVENANCE.md)。感谢 Polygon、Lucide 和 markdown-it 的贡献。

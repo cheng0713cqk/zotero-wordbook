@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wordbook 在 Zotero 里收藏论文生词、保留出处，帮助复习专业词汇。">
+<title>Wordbook · Zotero 单词本</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142840;background:#f4f7fc;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main,nav,footer{width:min(1150px,91vw);margin:auto}a{color:#174fbb;text-underline-offset:4px}nav,footer,.tabs{display:flex;align-items:center;gap:1.1em;flex-wrap:wrap}
+nav{padding:24px 0;border-bottom:1px solid #dce4f0}nav strong{margin-right:auto;font-size:20px;letter-spacing:-.5px}
+nav b{background:#225dd4;color:white;border-radius:9px;padding:4px 9px;margin-right:9px}
+header{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;padding:48px 0 28px}
+h1{font-size:clamp(33px,4vw,55px);letter-spacing:-.04em;line-height:1.25;margin:0 0 12px}
+p{color:#4a6179;margin:0}.cta{color:white;background:#205ad0;text-decoration:none;font-weight:600;border-radius:10px;padding:13px 22px;justify-self:start}
+.tabs{gap:6px;margin:8px 0 15px}button{cursor:pointer;color:#435a76;background:transparent;border:1px solid transparent;border-radius:16px;font:inherit;padding:3px 16px}
+button:hover,button[aria-pressed=true]{background:white;color:#164db5;border-color:#b7cbee}
+figure{margin:0;padding:14px;background:white;box-shadow:0 14px 40px #1947920f;border-radius:18px}
+img{border:1px solid #e5ebf5;width:100%;height:auto;border-radius:8px;display:block}figcaption{padding:12px 8px 0}
+small{display:block;margin:10px 0 32px;color:#59708b}footer{border-top:1px solid #dce4f0;padding:28px 0 40px;font-size:14px}
+@media(max-width:760px){header{grid-template-columns:1fr;padding:26px 0 16px}nav{font-size:14px}button{padding:3px 10px}figure{padding:7px}figcaption{font-size:14px}}
+</style>
+</head>
+<body>
+<nav><strong><b>W</b>Wordbook</strong><a href="https://github.com/cheng0713cqk/zotero-wordbook/blob/main/docs/guide.md">使用指南</a><a href="https://github.com/cheng0713cqk/zotero-wordbook">GitHub</a></nav>
+<main>
+<header><div><h1>记住单词，也记住它的出处。</h1><p>在 Zotero 里收藏论文生词，整理专业词汇，回到论文原句复习。</p></div>
+<a class="cta" href="https://github.com/cheng0713cqk/zotero-wordbook/releases/latest">下载 XPI ↗</a></header>
+<div class="tabs" role="group" aria-label="选择预览"><button aria-controls="reader" aria-pressed="true">阅读</button><button aria-controls="hover" aria-pressed="false">悬停</button><button aria-controls="manager" aria-pressed="false">管理</button><button aria-controls="forms" aria-pressed="false">词形</button><button aria-controls="graph" aria-pressed="false">关联</button><button aria-controls="review" aria-pressed="false">复习</button></div>
+<section aria-live="polite">
+<figure id="reader"><a href="images/reader.png"><img width="1376" height="854" src="images/reader.png" alt="阅读界面预览"></a><figcaption>划词时保存原句和出处。切换「当前论文」和「全部生词」，找回上次阅读的位置。</figcaption></figure>
+<figure id="hover" hidden><a href="images/hover.png"><img width="1376" height="854" src="images/hover.png" alt="悬停界面预览"></a><figcaption>指向高亮的单词查看释义、收听发音。停留时间和高亮样式都可以调整。</figcaption></figure>
+<figure id="manager" hidden><a href="images/manager.png"><img width="1376" height="854" src="images/manager.png" alt="管理界面预览"></a><figcaption>在同一窗口筛选论文、查看词形、管理标签，或恢复误删的单词。</figcaption></figure>
+<figure id="forms" hidden><a href="images/forms.png"><img width="1376" height="854" src="images/forms.png" alt="词形界面预览"></a><figcaption>可手填原形，也可配置自己的 AI 接口，补全时继续阅读。</figcaption></figure>
+<figure id="graph" hidden><a href="images/graph.png"><img width="1376" height="854" src="images/graph.png" alt="关联界面预览"></a><figcaption>把易混词拖到关联词区域，补充说明。打开图谱查看自己建立的联系。</figcaption></figure>
+<figure id="review" hidden><a href="images/review.png"><img width="1376" height="854" src="images/review.png" alt="复习界面预览"></a><figcaption>读原句，回想词义，再按空格揭晓。左右方向键记录这一轮的结果。</figcaption></figure>
+</section>
+<small>使用模拟论文与演示数据，点击图片查看原图。查词依赖 Translate for Zotero。AI 为可选功能，使用前请查看隐私说明。</small>
+</main>
+<footer><a href="https://github.com/cheng0713cqk/zotero-wordbook/blob/main/PRIVACY.md">隐私说明</a><a href="https://github.com/cheng0713cqk/zotero-wordbook/blob/main/PROVENANCE.md">来源与许可待核事项</a><a href="https://github.com/cheng0713cqk/zotero-wordbook/blob/main/CHANGELOG.md">更新日志</a><a href="https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose">问题反馈</a></footer>
+<script>
+const choices=document.querySelectorAll('.tabs button');
+for(const item of choices)item.onclick=()=>{
+  for(const choice of choices){
+    choice.setAttribute('aria-pressed',String(item===choice));
+    document.getElementById(choice.getAttribute('aria-controls')).hidden=item!==choice;
+  }
+};
+</script>
+</body>
+</html>

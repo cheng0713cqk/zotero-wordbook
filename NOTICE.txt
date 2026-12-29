@@ -1,4 +1,5 @@
-Wordbook 2.1.16, local build. Public distribution pending provenance review.
+Wordbook for Zotero · see manifest.json for the package version.
+Rights review for inherited material remains open. See PROVENANCE.md.
 Bundled Lucide 0.468.0 icons and markdown-it 15.2.2 browser distribution.
 License texts are included in the package. See PROVENANCE.md for scope.
 Changes by Wordbook contributors: independent build, reader and sidebar integration,
@@ -8,7 +9,8 @@ dictionary sections, user interface, localizations and upstream assets.
 operation state and message catalogs.
 
 Historical attribution follows.
-LOCAL AUDIT BUILD. Do not publish pending rights clearance. See PROVENANCE.md.
+The early audit recommended withholding publication pending rights clearance.
+Publication history is not evidence of permission.
 Wordbook for Zotero
 
 Adapted from the vocabulary components of Ethereal Style 6.1.7 by Polygon,
@@ -50,3 +52,5 @@ Sidebar status badges toggle learning state without opening the detail page.
 2.1.9 keeps definition tooltips inside the sidebar and separates state and detail clicks.
 
 2.1.10 restores the 2.1.7 list behavior and adds in-panel definition tooltips.
+
+2.1.11–2.1.16 add mastery tags, sorting, background morphology and relation editing and drag-and-drop.
