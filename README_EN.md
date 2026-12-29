@@ -1,6 +1,6 @@
 # Wordbook for Zotero
 
-[简体中文](README.md) · [Download XPI](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest) · [Changes](CHANGELOG.md) · [Report an issue](https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose)
+[简体中文](README.md) · [Live gallery](https://cheng0713cqk.github.io/zotero-wordbook/) · [Download XPI](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest) · [Changes](CHANGELOG.md) · [Report an issue](https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose)
 
 Save a term with the sentence and paper where you found it. Hover over highlights to see definitions, build links between related words, and return to the original passage during review.
 

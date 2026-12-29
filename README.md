@@ -2,7 +2,7 @@
 
 # Wordbook · Zotero 单词本
 
-[English](README_EN.md) · [下载插件](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest) · [使用指南](docs/guide.md) · [更新记录](CHANGELOG.md) · [问题反馈](https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose)
+[English](README_EN.md) · [界面预览](https://cheng0713cqk.github.io/zotero-wordbook/) · [下载插件](https://github.com/cheng0713cqk/zotero-wordbook/releases/latest) · [使用指南](docs/guide.md) · [更新记录](CHANGELOG.md) · [问题反馈](https://github.com/cheng0713cqk/zotero-wordbook/issues/new/choose)
 
 [![Release](https://img.shields.io/github/v/release/cheng0713cqk/zotero-wordbook)](https://github.com/cheng0713cqk/zotero-wordbook/releases)
 [![下载量](https://img.shields.io/github/downloads/cheng0713cqk/zotero-wordbook/total)](https://github.com/cheng0713cqk/zotero-wordbook/releases)
@@ -38,6 +38,6 @@
 
 ## 开发与来源
 
-[构建与贡献](CONTRIBUTING.md) · [发布流程](docs/releasing.md) · [安全反馈](SECURITY.md) · [演示页源码](docs/index.html)
+[构建与贡献](CONTRIBUTING.md) · [发布流程](docs/releasing.md) · [安全反馈](SECURITY.md)
 
 项目保留 [AGPL v3 文本](LICENSE)和[第三方声明](NOTICE.txt)。早期版本涉及 Ethereal Style，部分历史代码的分发依据仍待确认，详见[来源记录](PROVENANCE.md)。感谢 Polygon、Lucide 和 markdown-it 的贡献。
