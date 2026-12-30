@@ -84,7 +84,7 @@ class VocabularyNotebook {
     const beginReview=()=>this.startReview();
     this.reviewButton=this.button("review","layers",beginReview,true);
     this.reviewButton.classList.add("zvb-review-trigger");
-    this.headerActions.append(this.reviewButton);
+    if(!enabled)this.headerActions.append(this.reviewButton);
     const caption=tr("设置","Settings");
     this.settings=this.region("zvb-settings","region",caption);
     this.settingsButton=this.button("settings","gear",()=>{
@@ -166,14 +166,8 @@ class VocabularyNotebook {
     this.filterTabActions.append(this.scopeButton,this.tagFilterButton);
     this.filterTabs.append(this.filterTabRow,this.filterTabActions);
     this.toolsStats=this.wbNode("div","zvb-tools-stats");
-    this.batchButton=this.wbNode("button","zvb-batch-trigger",tr("批量","Batch"));
-    this.batchButton.type="button";
-    this.batchButton.addEventListener("click",()=>{
-      this.batch=this.batch?undefined:new Set();
-      this.render();
-    });
     this.toolsRow=this.wbNode("div","zvb-tools-row");
-    this.toolsRow.append(this.toolsStats,this.batchButton);
+    this.toolsRow.append(this.toolsStats);
     const hint=vt("search");
     this.search=Object.assign(this.wbNode("input","zvb-search"),{type:"search",placeholder:hint});
     this.search.setAttribute("aria-label",hint);
@@ -186,7 +180,7 @@ class VocabularyNotebook {
     this.searchBox.append(icon(this.doc,"search"),this.search);
     this.searchRow=this.wbNode("div","zvb-search-row");
     this.searchRow.append(this.searchBox);
-    this.root.append(this.scope,this.scopeBar,this.filterTabs,this.toolsRow,this.searchRow);
+    this.root.append(this.scope,this.scopeBar,this.toolsRow,this.filterTabs,this.searchRow);
   }
   positionPopup(node,button){
     const frame=this.root.getBoundingClientRect(),rect=button.getBoundingClientRect();
@@ -231,7 +225,8 @@ class VocabularyNotebook {
     on(this.doc,"pointerdown",outside,true);
     on(this.doc,"focusin",outside);
     on(this.doc.defaultView,"blur",()=>this.closeSettings());
-    this.releases.push(observeWordbookPrefs(["tagMode","vocabulary.markWords",...Object.values(reviewShortcutKeys)],key=>{
+    this.releases.push(observeWordbookPrefs(["underlineOffset","underlineHalfPixels","tagMode","vocabulary.markWords",...Object.values(reviewShortcutKeys)],key=>{
+      if(key==="underlineOffset"||key==="underlineHalfPixels")return this.syncOffset?.();
       if(key==="vocabulary.markWords"){
         const check=this.settings.querySelector('[data-setting="markWords"]');
         if(check)check.checked=getPref(key);
@@ -299,6 +294,8 @@ class VocabularyNotebook {
   destroy(){
     if(!this.alive)return;
     this.wbHideDefinition();
+    this.relationObserver?.disconnect();
+    this.relationDialog?.close();
     this.alive=false;
     for(const off of this.releases.splice(0).reverse())attempt(off);
     this.meaningObserver?.disconnect();

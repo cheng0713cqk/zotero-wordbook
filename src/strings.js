@@ -50,6 +50,7 @@ const wbMessagePaths=Object.freeze({
   "more-meanings": "entry.otherSenses",
   "word-information": "entry.supplements",
   "details": "entry.inspect",
+  "batch": "entry.batch",
   "contexts": "entry.usages",
   "snapshot": "entry.webSnapshot",
   "opened": "entry.located",

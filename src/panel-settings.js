@@ -34,11 +34,28 @@ const wbPanelSettings={
       return line;
     };
     const general=group(tr("基础设置","Basic settings"));
-    const key=this.wbNode("input");
-    Object.assign(key.style,{height:"26px",width:"130px",textAlign:"center",padding:"2px 4px"});
-    key.title=tr("按下新的组合键，退格键清除，Delete 恢复默认。","Press a shortcut. Backspace clears it, Delete restores the default.");
-    bindWordbookShortcut(key,"shortcut");
-    row(general,tr("收藏快捷键","Save shortcut")).append(key);
+    const offset=this.wbNode("div","zvb-setting");
+    const titleOffset=tr("下划线偏移量（px）","Underline offset (px)");
+    offset.title=tr("负值向上，正值向下，每步 0.5 px。","Negative moves up, positive moves down in 0.5 px steps.");
+    offset.append(this.wbNode("span","",titleOffset));
+    const slider=inputWB(offset,"range",0),field=inputWB(offset,"number",0);
+    slider.style.cssText="flex:1;min-width:42px;margin:0";
+    field.style.cssText="width:62px;height:26px;padding:2px 4px;text-align:center";
+    for(const control of [slider,field]){
+      control.min="-10";control.max="10";control.step="0.5";
+      control.setAttribute("aria-label",titleOffset);
+    }
+    this.syncOffset=()=>{slider.value=field.value=wbUnderlineOffset();};
+    const commit=value=>{
+      if(Number.isFinite(value))setPref("underlineHalfPixels",wbClampOffset(value)*2);
+      this.syncOffset();
+    };
+    slider.oninput=()=>commit(slider.valueAsNumber);
+    field.oninput=()=>{if(Number.isFinite(field.valueAsNumber))slider.value=wbClampOffset(field.valueAsNumber);};
+    field.onchange=()=>commit(field.valueAsNumber);
+    field.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();field.blur();}};
+    this.syncOffset();
+    general.append(offset);
     toggle(general,"markWords");
     toggle(general,"autoCollect");
     const basis=selectWB(row(general,highlightBasisLabel),highlightBasisOptions,String(getPref("tagMode")),x=>setPref("tagMode",x==="true"));
@@ -49,6 +66,7 @@ const wbPanelSettings={
     });
     const review=group(tr("复习","Review"));
     toggle(review,"hideMeaning");
+    tools(review).append(this.reviewButton);
     const restart=this.button("review-new","review",()=>this.startReview(undefined,true),true);
     const label=tr("重新开始本轮复习","Restart this review");
     restart.disabled=!this.entries().some(row=>!row.mastered);

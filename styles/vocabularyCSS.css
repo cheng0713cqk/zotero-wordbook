@@ -72,9 +72,6 @@ ${tagDialogCSS}
 .zvb-tools-row { display:flex; align-items:flex-start; gap:8px; margin:0 0 10px; min-width:0; }
 .zvb-tools-stats { flex:1; min-width:0; }
 .zvb-tools-stats:empty { display:none; }
-.zvb-batch-trigger { flex:none; margin-inline-start:auto; display:inline-flex; align-items:center; justify-content:center; height:28px; min-height:28px; padding:0 12px; border:1px solid var(--color-border50); border-radius:8px; background:transparent; color:var(--fill-secondary); font:12px/1 system-ui,sans-serif; cursor:pointer; white-space:nowrap; }
-.zvb-batch-trigger:hover { background:var(--fill-quinary); color:var(--fill-primary); }
-.zvb-batch-trigger[aria-pressed=true] { border-color:color-mix(in srgb,var(--accent-blue) 45%,var(--color-border50)); background:color-mix(in srgb,var(--accent-blue) 12%,var(--material-background)); color:var(--accent-blue); }
 .zvb-stats { margin:0; padding:0; border:0; background:transparent; }
 .zvb-stats > summary { display:flex; align-items:center; gap:5px; height:28px; box-sizing:border-box; padding:0 10px; border:1px solid var(--color-border50); border-radius:8px; background:transparent; color:var(--fill-secondary); font:11px/1 system-ui,sans-serif; cursor:pointer; list-style:none; overflow:hidden; }
 .zvb-stats > summary::-webkit-details-marker { display:none; }
@@ -200,3 +197,37 @@ ${tagDialogCSS}
  background:var(--wb-card);color:var(--fill-primary,CanvasText);border:1px solid var(--wb-line);
  box-shadow:0 2px 8px #0002
 }
+
+.zvb-back-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zvb-word-navigation{flex-shrink:0}
+.zvb-relations .zvb-section-label{justify-content:space-between;margin:10px 0 4px}
+.zvb-relations .zvb-button:first-child{padding-inline:0 6px}
+.zvb-relations [aria-expanded=false] svg:last-child{transform:rotate(-90deg)}
+.zvb-rel-list{position:relative;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start}
+.zvb-rel-chip{
+ appearance:none;margin:0;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font:inherit;line-height:1.55;cursor:pointer;padding:2px 9px;border-radius:99px;
+ color:color-mix(in srgb,var(--rel) 68%,CanvasText);background:color-mix(in srgb,var(--rel) 12%,transparent);
+ border:1px solid color-mix(in srgb,var(--rel) 23%,transparent)
+}
+.zvb-rel-chip:hover{border-color:var(--rel);background:color-mix(in srgb,var(--rel) 19%,transparent)}
+.zvb-rel-chip[data-drop=before]{box-shadow:-3px 0 var(--wb-blue)}
+.zvb-rel-chip[data-drop=after]{box-shadow:3px 0 var(--wb-blue)}
+.zvb-rel-more{--rel:GrayText}
+.zvb-rel-card{
+ position:absolute;z-index:100;width:min(305px,calc(100% - 10px));padding:8px 12px;
+ border:1px solid var(--wb-line);border-radius:10px;background:Canvas;color:CanvasText;
+ box-shadow:0 5px 22px #0002;overflow:auto;overflow-wrap:anywhere;user-select:text
+}
+.zvb-rel-picker :is(input,textarea){width:100%;box-sizing:border-box;padding:7px;margin:6px 0;font:inherit;color:CanvasText;background:Canvas;border:1px solid #8886;border-radius:6px}
+.zvb-rel-picker button[aria-pressed=true]{outline:2px solid #4285f4;outline-offset:-2px;background:color-mix(in srgb,#4285f4 14%,Canvas)!important}
+.zvb-rel-picker button:disabled{opacity:.45;cursor:default!important}
+
+/* Zotero applies single-line dimensions to native dialog buttons. */
+.zvb-rel-picker button[data-id]{
+ appearance:none!important;box-sizing:border-box;display:block!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0 0 5px!important;font:inherit!important;line-height:1.45!important;
+ white-space:normal!important;overflow-wrap:anywhere;overflow:hidden
+}
+.zvb-rel-picker button[data-id] > span{margin-top:2px;font-size:.92em;line-height:1.45}

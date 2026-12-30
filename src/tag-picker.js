@@ -158,7 +158,7 @@ function readTags(row,entry,data,limit=3){
     more.addEventListener("click",e=>{e.stopPropagation();more.remove();tags.slice(limit).forEach(t=>chipWB(box,t));});
   }
 }
-function tagBar(parent,getEntry,book,staged,ensureSaved,actionRow){
+function tagBar(parent,getEntry,book,staged,ensureSaved,actionRow,extraAction){
   const doc=parent.ownerDocument,bar=lineWB(parent);
   bar.className="zvb-tags";bar.style.flexBasis="100%";
   const ids=()=>getEntry()?.tagIds||staged?.tagIds||[];
@@ -306,6 +306,7 @@ function tagBar(parent,getEntry,book,staged,ensureSaved,actionRow){
     }
     if(actionRow)bar.style.display=bar.childElementCount?"flex":"none";
     else btnWB(bar,"＋ 标签",picker);
+    extraAction?.(bar);
   }
   if(actionRow)btnWB(actionRow,"＋ 标签",picker);
   render();return render;
@@ -429,6 +430,7 @@ function tagTools(book,entries){
       close();book.batch=null;book.render();
     });
   });
+  btnWB(bar,tr("退出批量","Exit batch"),()=>{book.batch=undefined;book.render();});
 }
 
 

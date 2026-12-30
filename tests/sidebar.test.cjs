@@ -4,7 +4,7 @@ const {assemble,read,root}=require("./load.cjs");
 const {order,parts}=assemble();
 function api(){
   const source=order.slice(0,-1).map(name=>parts.get(name)).join("\n");
-  const exports="return {VocabularyNotebook,vocabularyMeaning,vocabularySourceGroups,vocabularyView,resumableReview,validateReviewSessions,start,stop,attach:";
+  const exports="return {followSidebarRelation,VocabularyNotebook,vocabularyMeaning,vocabularySourceGroups,vocabularyView,resumableReview,validateReviewSessions,start,stop,attach:";
   return vm.runInNewContext('(function(){"use strict";\n'+source.replace("return {start,stop,attach:",exports)+"\n})()",{
     Zotero:{locale:"zh-CN",Prefs:{get:()=>undefined}},URL,setTimeout,clearTimeout
   });
@@ -178,4 +178,40 @@ test("sidebar sorts by word, modification time and distinct documents in both di
   const words=order=>now.vocabularyView(rows,"",null,"all",order).map(row=>row.word).join(",");
   for(const order of ["word-asc","updated-desc","papers-desc","sources-asc"])assert.equal(words(order),"alpha,Zulu");
   for(const order of ["word-desc","updated-asc","papers-asc","sources"])assert.equal(words(order),"Zulu,alpha");
+});
+
+test("following relations across filters restores each scroll, tab and pending meaning editor",async()=>{
+  const book=setup({entries});
+  const flushed=[];
+  Object.assign(book,{selected:"system",editingId:"system",body:{scrollTop:127},root:{dataset:{view:"detail"}},
+    detailTab:"notes",recordUse(){},wbFlushFields:async id=>flushed.push(id),filter:"learning"});
+  await now.followSidebarRelation(book,entries[1]);
+  assert.equal(book.body.scrollTop,0);
+  assert.equal(book.editingId,undefined);
+  book.body.scrollTop=62;
+  book.detailTab="forms";
+  await now.followSidebarRelation(book,entries[2]);
+  assert.equal(book.selected,"working");
+  await now.followSidebarRelation(book);
+  assert.equal(book.selected,"work");
+  assert.equal(book.body.scrollTop,62);
+  await now.followSidebarRelation(book);
+  assert.equal(book.selected,"system");
+  assert.equal(book.editingId,"system");
+  assert.equal(book.detailTab,"notes");
+  assert.equal(book.body.scrollTop,127);
+  assert.equal(book.filter,"learning");
+  assert.deepEqual(flushed,["system","work","working","work"]);
+});
+test("stale and double relation clicks cannot override another selection during save",async()=>{
+  const book=setup({entries});
+  let resume,calls=0;
+  Object.assign(book,{selected:"system",wbFlushFields:()=>new Promise(resolve=>{calls++;resume=resolve;})});
+  const pending=now.followSidebarRelation(book,entries[1]);
+  await now.followSidebarRelation(book,entries[1]);
+  book.selected="working";
+  resume();await pending;
+  assert.equal(calls,1);
+  assert.equal(book.selected,"working");
+  assert.equal(book.followingRelation,false);
 });

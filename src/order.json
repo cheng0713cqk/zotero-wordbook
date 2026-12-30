@@ -37,6 +37,7 @@
   "reading-hover.js",
   "tags-and-trash.js",
   "word-relations.js",
+  "sidebar-relations.js",
   "tag-picker.js",
   "paper-rules.js",
   "paper-search.js",

@@ -202,6 +202,10 @@
       "zh-CN": "词条信息",
       "en-US": "Entry information"
     },
+    "batch": {
+      "zh-CN": "批量处理",
+      "en-US": "Batch actions"
+    },
     "inspect": {
       "zh-CN": "查看详情",
       "en-US": "View details"

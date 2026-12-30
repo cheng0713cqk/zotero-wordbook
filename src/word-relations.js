@@ -1,10 +1,17 @@
 const relationColors={family:"#3973c4",confusable:"#ad6128",synonym:"#36826a",antonym:"#a44975",custom:"#7256a1"};
 function openVocabularyRelationPicker(doc,store,entry,readingFor,setMenu,anchor,preset,position){
-  const body=nodeWB(doc.getElementById("desk"),"div");
-  body.className="wb-rel-menu wb-rel-picker";
-  setMenu(body);
-  const close=()=>body.remove();
-  nodeWB(body,"strong","添加关联 · "+entry.word+(preset?" ↔ "+preset.word:""));
+  const title="添加关联 · "+entry.word+(preset?" ↔ "+preset.word:"");
+  const dialog=anchor?null:layer(doc,title);
+  const body=dialog?.body??nodeWB(doc.getElementById("desk"),"div");
+  const close=dialog?.close??(()=>body.remove());
+  if(dialog){
+    body.className="zvb-rel-picker";
+    setMenu(close);
+  }else{
+    body.className="wb-rel-menu wb-rel-picker";
+    setMenu(body);
+    nodeWB(body,"strong",title);
+  }
   const search=preset?null:inputWB(body,"search","");
   if(search)search.placeholder="搜索已收藏的单词或释义";
   const list=search&&nodeWB(body,"div",null,"max-height:22vh;overflow:auto");
@@ -80,6 +87,7 @@ function openVocabularyRelationPicker(doc,store,entry,readingFor,setMenu,anchor,
   }
   if(search){search.addEventListener("input",draw);draw();}
   else refresh();
+  if(dialog){search.focus();return;}
   const win=doc.defaultView;
   body.style.left=Math.max(0,Math.min(anchor.left,win.innerWidth-body.offsetWidth-8))+"px";
   body.style.top=Math.max(0,Math.min(anchor.bottom,win.innerHeight-body.offsetHeight-8))+"px";

@@ -14,8 +14,10 @@ const wbSidebarMethods={
   wbNode(tag,css="",label){return el(this.doc,tag,css,label);},
   wbCounter(index,rows){return [index+1,rows.length].join(" / ");},
   wbBackButton(){
-    const button=this.button("back","back",()=>this.back());
-    button.append(this.wbNode("span","",vt("title")));
+    const prev=!this.review&&this.relationHistory?.at(-1);
+    const button=this.button("back","back",()=>prev?followSidebarRelation(this):this.back());
+    button.append(this.wbNode("span","zvb-back-label",prev?prev.word:vt("title")));
+    if(prev)this.label(button,"返回 "+prev.word);
     return button;
   },
   back(){
@@ -52,6 +54,7 @@ const wbSidebarMethods={
     this.body.append(fragment);
   },
   wbHideDefinition(){
+    this.hideRelationCard?.();
     if(this.definitionTimer!==undefined)clearTimeout(this.definitionTimer);
     this.definitionTimer=undefined;
     this.definitionTip?.remove();
@@ -228,9 +231,12 @@ const wbSidebarMethods={
     const toggle=state=>this.run(()=>this.setMastered(item.id,state));
     heading.append(wordStateToggle(this.doc,item,toggle));
     this.body.append(this.wbNavigation(item),heading);
-    if(this.store===store2)tagBar(this.body,()=>this.data.entries.find(row=>row.id===item.id),this);
+    const links=this.store===store2?activeVocabularyRelations(this.data,item):[];
+    if(this.store===store2)tagBar(this.body,()=>this.data.entries.find(row=>row.id===item.id),this,
+      undefined,undefined,undefined,links.length?null:bar=>addSidebarRelationButton(this,item,bar,true));
     if(this.editingId===item.id)this.renderMeaningEditor(item);
     else this.wbGloss(item,reading);
+    if(links.length)renderSidebarRelations(this,item,links);
     this.wbContexts(item);
     this.renderSupplement(item,reading);
   },

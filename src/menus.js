@@ -119,8 +119,13 @@ const wbMenuMethods={
       action("edit-meaning",()=>this.editMeaning(item),locked),copy,
       action("export-anki",()=>this.wbExport(new Set([item.id])),locked),null,remove
     ]:[
-      action("details",()=>this.show(item.id)),copy,null,
-      action(item.mastered?"relearn":"master",()=>this.run(()=>this.setMastered(item.id,!item.mastered)),locked),null,remove
+      copy,null,
+      action(item.mastered?"relearn":"master",()=>this.run(()=>this.setMastered(item.id,!item.mastered)),locked),null,
+      action("batch",()=>{
+        this.batch??=new Set();
+        this.batch.add(item.id);
+        this.render();
+      },locked),null,remove
     ];
     const reset=()=>{
       anchor.setAttribute("aria-expanded","false");

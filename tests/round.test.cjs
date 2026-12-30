@@ -154,14 +154,19 @@ test("sidebar menus execute HTML button clicks once even with XUL available",()=
   const book=Object.create(fresh.VocabularyNotebook.prototype);
   const seen=[];
   Object.assign(book,{doc,root,alive:true,store:{},closeScope(){},closeSettings(){},run:fn=>fn(),
-    show:id=>seen.push(["details",id]),editMeaning:e=>seen.push(["edit-meaning",e.id]),
+    render:()=>seen.push(["batch",...book.batch]),editMeaning:e=>seen.push(["edit-meaning",e.id]),
     copyEntry:e=>seen.push(["copy",e.id]),wbExport:ids=>seen.push(["export-anki",...ids]),
     setMastered:(id,v)=>seen.push([v?"master":"relearn",id]),deleteEntry:id=>seen.push(["delete",id])});
   for(const detail of [false,true]){
-    for(const action of detail?["edit-meaning","copy","export-anki","delete"]:["details","copy","master","relearn","delete"]){
+    for(const action of detail?["edit-meaning","copy","export-anki","delete"]:["batch","copy","master","relearn","delete"]){
       const id=detail?"ionization":"electric field";
       assert.ok(book.openWordMenu({id,mastered:action==="relearn"},anchor,detail?undefined:{x:10,y:5},detail));
       const popup=root.children[0],item=popup.children.find(n=>n.dataset.action===action);
+      if(!detail){
+        assert.ok(!popup.children.some(n=>n.dataset.action==="details"));
+        const index=popup.children.findIndex(n=>n.dataset.action==="batch");
+        for(const i of [index-1,index+1])assert.equal(popup.children[i].getAttribute("role"),"separator");
+      }
       assert.equal(item.name,"button");
       item.click();item.click();
       assert.deepEqual(seen.splice(0),[[action,id]]);
