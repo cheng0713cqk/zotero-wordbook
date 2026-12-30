@@ -115,7 +115,7 @@ const wbEditorMethods={
     Object.assign(input.dataset,{field,entryId:id});
     input.setAttribute("aria-label",vt(field==="note"?"notes":"forms"));
     Object.assign(input,{rows:3,hidden:true,placeholder:preview.dataset.placeholder});
-    if(field==="note")input.maxLength=10000;
+    if(field==="note")input.maxLength=100000;
     panel.append(preview,input,meta);
     let width,closed=false;
     const refresh=()=>{

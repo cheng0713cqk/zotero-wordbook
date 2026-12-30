@@ -69,7 +69,7 @@ function editor(parent,item,field,label){
     n(head,"strong",item.word+" · "+label,"flex:1");
     const status=n(head,"small",state.errors.has(id)?"保存失败":"自动保存");
     const area=n(box,"textarea");
-    if(field!=="forms")area.maxLength=field==="note"?10000:100000;
+    if(field!=="forms")area.maxLength=100000;
     area.value=value();
     if(!state.drafts.has(id))deskFields.baselines.set(slot,current()[field]);
     const resize=()=>{

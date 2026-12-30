@@ -36,6 +36,7 @@
   "preferences-page.js",
   "reading-hover.js",
   "tags-and-trash.js",
+  "relation-ai.js",
   "word-relations.js",
   "sidebar-relations.js",
   "tag-picker.js",

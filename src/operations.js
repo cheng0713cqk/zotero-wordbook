@@ -70,7 +70,7 @@ function validateVocabularyRelations(entries,trash,relations){
   for(const link of relations){
     wbCheck(record(link),"relation");
     const {a,b,type,note}=link;
-    wbCheck(a!==b&&ids.has(a)&&ids.has(b)&&text3(note,500)&&
+    wbCheck(a!==b&&ids.has(a)&&ids.has(b)&&text3(note,10000)&&
       typeof type==="string"&&Object.hasOwn(vocabularyRelationTypes,type),"relation");
     const signature=vocabularyRelationKey(a,b,type);
     if(pairs.has(signature))throw Error("Duplicate vocabulary relation");
@@ -101,7 +101,7 @@ function addVocabularyRelation(store,from,to,type,note="",position){
     if(from===to||ids.includes(undefined))throw Error("请选择一个仍在词库中的其他词条。");
     const [a,b]=ids.map(row=>row.relationId??=wbId());
     const links=db.relations??=[];
-    const link={type,a,b,note:note.trim().slice(0,500)};
+    const link={type,a,b,note:note.trim().slice(0,10000)};
     if(links.some(edge=>wbSameLink(edge,link)))throw Error("这两个词条已经有同类型的关联。");
     for(const owner of [a,b]){
       const ordered=orderedRelations(db,owner);
@@ -225,6 +225,6 @@ function editVocabularyRelation(store,original,changes){
     if(db.relations.some(link=>link!==current&&wbSameLink(link,{...current,type})))
       throw Error("这两个词条已经有同类型的关联。");
     current.type=type;
-    if(changes.note!==undefined)current.note=changes.note.trim().slice(0,500);
+    if(changes.note!==undefined)current.note=changes.note.trim().slice(0,10000);
   });
 }

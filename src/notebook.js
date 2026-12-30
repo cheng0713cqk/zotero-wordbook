@@ -6,6 +6,7 @@ function el(doc,tag,css="",text){
   if(text!==undefined)node.textContent=text;
   return node;
 }
+const openNotebookViews=new Set();
 let supplementSequence=0;
 class VocabularyNotebook {
   alive=true;
@@ -40,6 +41,7 @@ class VocabularyNotebook {
       this.status.setAttribute("role","status");
       this.root.append(this.body,this.status);
       this.connect();
+      openNotebookViews.add(this);
       this.render();
       store.load().catch(()=>{if(this.alive)this.render();});
     }catch(error){this.destroy();throw error;}
@@ -296,6 +298,7 @@ class VocabularyNotebook {
     this.wbHideDefinition();
     this.relationObserver?.disconnect();
     this.relationDialog?.close();
+    openNotebookViews.delete(this);
     this.alive=false;
     for(const off of this.releases.splice(0).reverse())attempt(off);
     this.meaningObserver?.disconnect();

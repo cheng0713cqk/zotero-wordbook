@@ -52,7 +52,7 @@ function sidebarRelationMenu(book,chip,entry,{link,other},links,event){
       const input=nodeWB(body,"textarea",null,"width:100%;box-sizing:border-box;font:inherit");
       input.rows=4;
       input.value=link.note||"";
-      input.maxLength=500;
+      input.maxLength=10000;
       input.setAttribute("aria-label","关联说明");
       btnWB(lineWB(body),"保存",async()=>{
         await editVocabularyRelation(book.store,link,{note:input.value});

@@ -52,7 +52,7 @@ function validateVocabularyEntries(rows) {
     wbCheck(!used.has(id) && id===wordKey(word,language) && integer(createdAt) && integer(updatedAt),"entry");
     wbCheck(typeof edited==="boolean" && typeof mastered==="boolean" && Array.isArray(sources) && sources.length,"entry");
     if (resolvedLanguage!==undefined) wbCheck(resolvedLanguage && text3(resolvedLanguage,64),"entry");
-    if (item.note!==undefined) wbCheck(text3(item.note,10000),"entry");
+    if (item.note!==undefined) wbCheck(text3(item.note,100000),"entry");
     if(item.forms!==undefined)wbCheck(typeof item.forms==="string","forms");
     if(item.aiResults!==undefined){
       wbCheck(Array.isArray(item.aiResults),"AI results");

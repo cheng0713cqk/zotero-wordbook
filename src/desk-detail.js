@@ -25,7 +25,7 @@
         addAIFormsButton(tools,store,x,info,()=>wbDeskBeforeSave(x.id,false));
       }
       if(title==="词形"||title==="笔记")editor(section,x,title==="词形"?"forms":"note",title);
-      if(title==="关联词")renderVocabularyRelations(section,data,store,x,info,select,popup=>{menu?.remove();menu=popup;},()=>drag);
+      if(title==="关联词")renderVocabularyRelations(section,data,store,x,info,select,popup=>{menu?.remove();menu=popup;},()=>drag,()=>{if(!closed)return wbDeskBeforeSave(x.id,false);});
       if(title==="论文中的用法"){
         h.textContent+=" · "+x.sources.length;
         b(h,"全库查找",()=>showPaperSearch(x.word));

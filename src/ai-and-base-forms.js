@@ -47,7 +47,7 @@ async function saveAIKey(endpoint,key,id){
   else await Services.logins.addLoginAsync(login);
 }
 
-async function requestWordbookAI(win,{endpoint,model,key,messages,id},signal){
+async function requestWordbookAI(win,{endpoint,model,key,messages,id},signal,timeoutMs=30000){
   if(!model.trim())throw new Error("请填写模型名称。");
   if(!key){
     try{key=(await aiSavedLogin(endpoint,id))?.password;}catch{throw new Error("无法读取已保存的 API Key。");}
@@ -57,7 +57,7 @@ async function requestWordbookAI(win,{endpoint,model,key,messages,id},signal){
   const cancel=()=>controller.abort();
   if(signal?.aborted)cancel();
   else signal?.addEventListener("abort",cancel,{once:true});
-  const timeout=win.setTimeout(cancel,30000);
+  const timeout=win.setTimeout(cancel,timeoutMs);
   try{
     let response;
     try{
@@ -390,8 +390,9 @@ function pumpAIJobs(){
     aiWorkers++;
     job.started=true;
     syncAIButtons(job.id);
-    runAIJob(job).catch(error=>{
+    (job.compare?job.compare():runAIJob(job)).catch(error=>{
       if(aiJobs.get(job.id)!==job)return;
+      if(job.compare){job.failed(error);return;}
       job.started=false;
       job.error=error.message||"请求失败";
       job.timer=job.win.setTimeout(()=>forgetAIJob(job),300000);

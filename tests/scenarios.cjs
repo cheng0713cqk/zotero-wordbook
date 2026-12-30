@@ -4,7 +4,7 @@ function sandbox(extra={}){
   const code=order.slice(0,-1).map(f=>parts.get(f)).join("\n").split("return {start,stop,attach:")[0];
   return vm.runInNewContext("(function(){"+code+`
     running=true;
-    return {VocabularyStore,wordbookDisk,collectWord,parseVocabulary,vocabularyView,tagFiltered,activeVocabularyRelations,
+    return {relationGroups,relationMessages,parseRelationAI,appendRelationAI,queueRelationAI,VocabularyStore,wordbookDisk,collectWord,parseVocabulary,vocabularyView,tagFiltered,activeVocabularyRelations,
       vocabularyGraphData,removeVocabularyEntries,restoreVocabularyEntries,defaults,aiJobs,clearAIJobs,
       setup:(fetcher,button)=>{requestAIFormsForEntry=fetcher;parseAIForms=x=>x;btnWB=button;offerUndo=()=>{};},
       aiProfiles,aiDefault,aiEndpointURL,requestWordbookAI,aiSavedLogin,saveAIKey,addAIFormsButton,queueAutoAIForms,enqueueAIJob};

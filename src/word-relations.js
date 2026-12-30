@@ -27,7 +27,7 @@ function openVocabularyRelationPicker(doc,store,entry,readingFor,setMenu,anchor,
   note.placeholder="关联说明（可选）";
   note.setAttribute("aria-label","关联说明");
   note.rows=3;
-  note.maxLength=500;
+  note.maxLength=10000;
   const status=nodeWB(body,"small");
   status.setAttribute("role","status");
   const tools=lineWB(body);
@@ -467,7 +467,7 @@ function bindRelationDrag(list,rows,move){
     for(const type of ["pointerup","pointercancel","blur"])win.addEventListener(type,finish,true);
   });
 }
-function renderVocabularyRelations(parent,data,store,entry,readingFor,select,setMenu,getDrag){
+function renderVocabularyRelations(parent,data,store,entry,readingFor,select,setMenu,getDrag,beforeSave){
   const doc=parent.ownerDocument;
   const tools=lineWB(parent);
   const rows=new Map();
@@ -481,6 +481,7 @@ function renderVocabularyRelations(parent,data,store,entry,readingFor,select,set
   btnWB(tools,"查看图谱",()=>openVocabularyGraph(doc,store,entry,readingFor,select));
   const links=activeVocabularyRelations(data,entry);
   if(!links.length)return nodeWB(parent,"small","还没有关联词。");
+  const compare=addRelationAI(tools,store,entry,links,beforeSave);
   const list=nodeWB(parent,"div");
   function menuAt(anchor,options){
     const popup=nodeWB(doc.getElementById("desk"),"div");
@@ -508,7 +509,7 @@ function renderVocabularyRelations(parent,data,store,entry,readingFor,select,set
     if(reading.partOfSpeech)nodeWB(text,"small"," "+reading.partOfSpeech);
     const preview=dictionaryMarkdownPreview(reading.meaning);
     if(preview)nodeWB(text,"div",preview,"white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
-    if(link.note)nodeWB(text,"small",link.note,"overflow-wrap:anywhere");
+    if(link.note)showRelationNote(text,link.note);
     const typeButton=btnWB(row,vocabularyRelationTypes[link.type]+" ▾",()=>menuAt(typeButton,
       Object.entries(vocabularyRelationTypes).map(([type,label])=>[
         (type===link.type?"✓ ":"")+label,()=>editVocabularyRelation(store,link,{type})
@@ -516,10 +517,11 @@ function renderVocabularyRelations(parent,data,store,entry,readingFor,select,set
     const color=relationColors[link.type];
     typeButton.style.cssText+=";color:color-mix(in srgb,"+color+" 75%,CanvasText);background:color-mix(in srgb,"+color+" 14%,Canvas);border-color:"+color+"66";
     const more=btnWB(row,"⋯",()=>menuAt(more,[
+      ["AI 辨析",()=>compare(link)],
       ["编辑关联说明",()=>{
         const {body,close}=layer(doc,"关联说明 · "+other.word,true);
-        const note=inputWB(body,"text",link.note);
-        note.maxLength=500;
+        const note=nodeWB(body,"textarea");note.rows=6;note.value=link.note;
+        note.maxLength=10000;
         note.style.width="100%";
         btnWB(body,"保存",async()=>{await editVocabularyRelation(store,link,{note:note.value});close();});
         note.focus();

@@ -76,3 +76,54 @@
 #desk .wb-rel-picker :is(input,textarea){width:100%;box-sizing:border-box;padding:7px;resize:vertical}
 #desk .wb-rel-picker button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;background:#3973c418!important}
 #desk .wb-rel-picker button:disabled{opacity:.45;cursor:default!important}
+
+/* Relation comparison dialog is mounted outside #desk. */
+.wbr-dialog{
+ --accent:light-dark(#205cc5,#9abfff);--line:color-mix(in srgb,CanvasText 14%,Canvas);
+ --soft:color-mix(in srgb,CanvasText 5%,Canvas);--muted:color-mix(in srgb,CanvasText 64%,Canvas);
+ width:min(456px,96vw)!important;padding:18px 20px!important;font:13px/1.5 system-ui;color:CanvasText
+}
+.wbr-dialog *{box-sizing:border-box}
+.wbr-dialog button{appearance:none;font:inherit;color:inherit;background:none;box-shadow:none;border:none;border-radius:6px;cursor:pointer;margin:0;padding:4px 7px;min-width:0;min-height:0;height:auto}
+.wbr-dialog button:hover{background:var(--soft)}
+.wbr-dialog :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wbr-head,.wbr-line{display:flex;align-items:center;gap:8px;min-width:0}
+.wbr-head{font-size:16px;margin-bottom:14px}
+.wbr-head strong:first-child{white-space:nowrap;color:var(--accent)}
+.wbr-word{flex:1;font-size:17px;min-width:0}
+.wbr-head button{color:var(--muted);font-size:19px;line-height:1}
+.wbr-muted,.wbr-footer small,.wbr-help{color:var(--muted);font-size:12px}
+.wbr-top{gap:5px;margin-bottom:5px}
+.wbr-top button{color:var(--accent)}
+.wbr-list{max-height:32vh;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:3px}
+.wbr-item{border-radius:6px;padding-right:9px}
+.wbr-item label{display:flex;align-items:center;gap:9px;flex:1;min-width:0;font-size:14px;cursor:pointer;padding:7px 9px}
+.wbr-item:hover{background:var(--soft)}
+.wbr-item.picked{background:color-mix(in srgb,var(--accent) 10%,Canvas)}
+.wbr-dialog input[type=checkbox]{cursor:pointer;margin:0;accent-color:#2861d8;flex:none}
+.wbr-dialog .wbr-chip{border-radius:20px;font-size:12px;padding:2px 9px;color:color-mix(in srgb,var(--tone) 76%,CanvasText);background:color-mix(in srgb,var(--tone) 13%,Canvas)}
+.wbr-dialog .wbr-chip:hover{background:color-mix(in srgb,var(--tone) 23%,Canvas)}
+.wbr-setting{justify-content:space-between;flex-wrap:wrap;margin-top:15px;min-height:24px}
+.wbr-setting>span:first-child{font-weight:500}
+.wbr-setting>.wbr-line{flex-wrap:wrap}
+.wbr-modes{background:var(--soft);border-radius:8px;padding:3px;gap:0}
+.wbr-modes button{width:72px;color:var(--muted)}
+.wbr-modes button[aria-pressed=true]{background:Canvas;color:var(--accent);box-shadow:0 1px 4px #0002;font-weight:600}
+.wbr-dialog .wbr-info{padding:0 3px;color:var(--muted);font-size:16px}
+.wbr-help{padding:9px 12px;background:var(--soft);border-radius:7px;margin-top:6px}
+.wbr-dialog input.wbr-switch{appearance:none;width:34px;height:20px;border:none;border-radius:14px;padding:3px;background:color-mix(in srgb,CanvasText 32%,Canvas)}
+.wbr-switch:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003}
+.wbr-dialog input.wbr-switch:checked{background:#2861d8}
+.wbr-switch:checked:before{transform:translateX(14px)}
+.wbr-dialog input.wbr-switch:disabled{opacity:.5;cursor:default}
+.wbr-dialog .wbr-model{min-width:0!important;width:68%;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit!important;margin:0}
+.wbr-model :is(label,.menulist-label){min-width:0;font-weight:400!important;overflow:hidden;text-overflow:ellipsis}
+.wbr-footer{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.wbr-footer small{min-width:90px}
+.wbr-footer button{padding:6px 13px}
+.wbr-footer .wbr-cancel{border:1px solid var(--line)}
+.wbr-footer .wbr-send{color:white;background:#2861d8}
+.wbr-footer .wbr-send:hover{background:#1c50bb}
+.wbr-footer .wbr-send:disabled{opacity:.45;cursor:default}
+@media(max-width:380px){.wbr-dialog{padding:14px!important}.wbr-setting{gap:5px}}
+.wbr-help{position:absolute;bottom:calc(100% + 5px);right:0;max-width:315px;z-index:2;border:1px solid var(--line);background:Canvas;box-shadow:0 4px 16px #0002;line-height:1.65}
