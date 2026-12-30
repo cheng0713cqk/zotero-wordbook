@@ -45,7 +45,7 @@
     if(!menu?.contains(e.target))menu?.remove();
   },true);
   doc.addEventListener("keydown",e=>{
-    if(paperHotkey(e,doc,select))return;
+    if(highlightHotkey(e,doc)||paperHotkey(e,doc,select))return;
     if(doc.querySelector(".zvb-layer")||e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
     if(["ArrowDown","ArrowUp"].includes(e.key)&&rows.length){
       e.preventDefault();

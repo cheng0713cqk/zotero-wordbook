@@ -11,29 +11,48 @@ function aiEndpointURL(value){
   return url.href;
 }
 
-async function aiSavedLogin(endpoint){
+
+function aiProfiles(){
+  const raw=getPref("aiProfiles");
+  if(raw)return JSON.parse(raw);
+  const original={id:"legacy",name:"默认配置",endpoint:getPref("aiEndpoint"),model:getPref("aiModel")};
+  if(!original.endpoint&&!original.model){
+    const preset={id:"glm-flash",name:"免费-GLM",endpoint:"https://open.bigmodel.cn/api/paas/v4",model:"glm-4.7-flash"};
+    return {items:[preset],manual:preset.id,auto:preset.id};
+  }
+  return {items:[original],manual:original.id,auto:original.id};
+}
+function aiDefault(auto){
+  const data=aiProfiles();
+  return data.items.find(p=>p.id===data[auto?"auto":"manual"]);
+}
+function aiUsername(id){
+  return id==="legacy"?"Wordbook AI":"Wordbook AI "+id;
+}
+async function aiSavedLogin(endpoint,id){
   await Services.logins.initializationPromise;
   const logins=await Services.logins.searchLoginsAsync({origin:aiCredentialOrigin,httpRealm:endpoint});
-  return logins.find(login=>login.username==="Wordbook AI");
+  return logins.find(login=>login.username===aiUsername(id));
 }
 
-async function saveAIKey(endpoint,key){
-  const existing=await aiSavedLogin(endpoint);
+async function saveAIKey(endpoint,key,id){
+  const existing=await aiSavedLogin(endpoint,id);
   if(!key){
     if(existing)Services.logins.removeLogin(existing);
     return;
   }
   const login=Components.classes["@mozilla.org/login-manager/loginInfo;1"].createInstance(Components.interfaces.nsILoginInfo);
-  login.init(aiCredentialOrigin,null,endpoint,"Wordbook AI",key,"","");
+  login.init(aiCredentialOrigin,null,endpoint,aiUsername(id),key,"","");
   if(existing)Services.logins.modifyLogin(existing,login);
   else await Services.logins.addLoginAsync(login);
 }
 
-async function requestWordbookAI(win,{endpoint,model,key,messages},signal){
+async function requestWordbookAI(win,{endpoint,model,key,messages,id},signal){
   if(!model.trim())throw new Error("请填写模型名称。");
   if(!key){
-    try{key=(await aiSavedLogin(endpoint))?.password;}catch{throw new Error("无法读取已保存的 API Key。");}
+    try{key=(await aiSavedLogin(endpoint,id))?.password;}catch{throw new Error("无法读取已保存的 API Key。");}
   }
+  if(!key&&endpoint==="https://open.bigmodel.cn/api/paas/v4/chat/completions")throw new Error("请在单词本设置中填写智谱 API Key。");
   const controller=new win.AbortController();
   const cancel=()=>controller.abort();
   if(signal?.aborted)cancel();
@@ -306,30 +325,32 @@ function addVocabularyBaseFormControls(parent,store,entry,readingFor,actions={})
   });
 }
 
-function appendAIForms(store,id,markdown,readingFor,baseForm,canAppend=()=>true){
+function appendAIForms(store,id,markdown,profile,baseForm,canAppend,readingFor){
   return store.update(draft=>{
     const entry=draft.entries.find(item=>item.id===id);
     if(!entry)throw new Error("词条已删除，无法添加词形。");
     if(!canAppend(entry))return false;
-    const previous=entry.forms??readingFor(entry).forms;
-    const addMarkdown=!previous.includes(markdown);
     const addBase=!entry.baseForm&&isVocabularyBaseForm(baseForm);
-    if(!addMarkdown&&!addBase)return;
-    if(addMarkdown){
-      const combined=[previous,markdown].filter(Boolean).join("\n\n");
-      if(combined.length>100000)throw new Error("词形内容已达到长度上限。");
-      entry.forms=combined;
-    }
+    const previous=entry.forms??readingFor(entry).forms;
+    entry.forms=joinAIForms(previous,{...profile,markdown,time:Date.now()});
     if(addBase)entry.baseForm=baseForm;
     entry.updatedAt=Date.now();
     return addBase;
   });
 }
 
-function requestAIFormsForEntry(win,entry,reading,signal){
+function joinAIForms(previous,{name,model,time,markdown}){
+  const date=new Date(time);
+  const pad=n=>String(n).padStart(2,"0");
+  const day=[date.getFullYear(),pad(date.getMonth()+1),pad(date.getDate())].join("-");
+  const clean=value=>value.replace(/\s+/g," ").trim().replace(/([*_~\[\]\\])/g,"\\$1");
+  const source="来自 "+clean(name)+" · "+clean(model)+" · "+day;
+  const body=markdown.replace(/^#{1,2} AI 补全[ \t]*\r?\n+/,"");
+  return [previous,"## AI 补全",source,body].filter(Boolean).join("\n\n");
+}
+function requestAIFormsForEntry(win,entry,reading,signal,profile){
   return requestWordbookAI(win,{
-    endpoint:aiEndpointURL(getPref("aiEndpoint")),
-    model:getPref("aiModel"),
+    id:profile.id,endpoint:aiEndpointURL(profile.endpoint),model:profile.model,
     messages:aiFormsMessages(entry.word,reading.partOfSpeech,getPref("aiIncludeMeaning")?reading.meaning:"")
   },signal);
 }
@@ -345,7 +366,8 @@ function syncAIButtons(id){
     if(binding.id!==id)continue;
     node.disabled=!!job?.started;
     node.textContent=job?.error?"补全失败 · 重试":job?.started?"补全中…":job?"等待中 · 取消":"AI 补全";
-    node.title=job?.error||"";
+    node.title=job?.error||job?.profile.name||aiDefault(false)?.name||"请配置 AI";
+    if(binding.arrow)binding.arrow.disabled=!!job&&!job.error;
   }
 }
 function forgetAIJob(job){
@@ -381,14 +403,15 @@ function pumpAIJobs(){
     });
   }
 }
-function enqueueAIJob(store,entry,readingFor,beforeSave,input){
+function enqueueAIJob(store,entry,readingFor,beforeSave,input,profile=aiDefault(!!input)){
+  if(!profile)throw new Error("请先在单词本设置中添加 AI 配置。");
   const {id,createdAt,word}=entry;
   const old=aiJobs.get(id);
   if(old&&!old.error&&old.createdAt===createdAt&&old.word===word)return;
   if(old)forgetAIJob(old);
   const win=Zotero.getMainWindow();
   if(!win||!running)return;
-  const job={id,createdAt,word,store,win,readingFor,beforeSave,input,auto:!!input};
+  const job={profile,id,createdAt,word,store,win,readingFor,beforeSave,input,auto:!!input};
   job.matches=row=>row?.createdAt===createdAt&&row.word===word;
   aiJobs.set(id,job);
   job.stop=store.subscribe(()=>{
@@ -403,7 +426,7 @@ async function runAIJob(job){
   const original=store.snapshot().entries.find(row=>row.id===id);
   if(!active()||!matches(original))return;
   job.controller=new win.AbortController();
-  const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),job.controller.signal));
+  const parsed=parseAIForms(await requestAIFormsForEntry(win,original,readingFor(original),job.controller.signal,job.profile));
   if(!active())return;
   const flushes=new Set([job.beforeSave]);
   for(const ref of aiFormsButtonRefs){
@@ -412,7 +435,7 @@ async function runAIJob(job){
   }
   for(const flush of flushes)await flush?.();
   const base=parsed.candidates.length===1?parsed.candidates[0]:undefined;
-  const added=await appendAIForms(store,id,parsed.markdown,readingFor,base,row=>active()&&matches(row));
+  const added=await appendAIForms(store,id,parsed.markdown,job.profile,base,row=>active()&&matches(row),readingFor);
   if(!active())return;
   if(!auto){
     if(!win.closed)try{offerUndo(win.document,job.word+" 的词形已补全");}catch(error){Zotero.logError?.(error);}
@@ -426,19 +449,49 @@ async function runAIJob(job){
   if(renamed)followCollectedSelection(input,renamed);
 }
 function queueAutoAIForms(store,id,createdAt,input){
-  if(!running||!getPref("aiAutoForms")||!getPref("aiEndpoint")||!getPref("aiModel"))return;
+  if(!running||!getPref("aiAutoForms")||!aiDefault(true)?.endpoint||!aiDefault(true)?.model)return;
   const row=store.data.entries.find(item=>item.id===id);
   if(row&&row.createdAt===createdAt)enqueueAIJob(store,row,item=>vocabularyEntryReading(item,vocabularyMeaning(item,input.paper)),null,input);
 }
-function addAIFormsButton(parent,store,entry,readingFor,beforeSave){
+function addAIFormsButton(parent,store,entry,readingFor,beforeSave,book){
   const id=entry.id;
   for(const ref of aiFormsButtonRefs)if(!ref.deref()?.isConnected)aiFormsButtonRefs.delete(ref);
   const button=btnWB(parent,"AI 补全",()=>{
     const job=aiJobs.get(id);
     if(job&&!job.started&&!job.error)return forgetAIJob(job);
-    enqueueAIJob(store,entry,readingFor,beforeSave);
+    const profile=job?.profile??aiDefault(false);
+    if(!profile?.endpoint||!profile.model)return Zotero.Utilities.Internal.openPreferences("zvb-settings");
+    enqueueAIJob(store,entry,readingFor,beforeSave,null,profile);
   });
   aiFormsButtonRefs.add(new WeakRef(button));
-  aiFormsButtonData.set(button,{id,store,beforeSave});
+  let arrow;
+  if(parent.ownerDocument){
+    arrow=btnWB(parent,"▾",()=>{
+      const doc=parent.ownerDocument;
+      const data=aiProfiles();
+      const commands=data.items.map(p=>({
+        id:p.id,label:p.name+" · "+(p.model||"待设置")+(p.id===data.manual?"（默认）":""),
+        disabled:!p.endpoint||!p.model,
+        run:()=>enqueueAIJob(store,entry,readingFor,beforeSave,null,p)
+      }));
+      if(commands.length)commands.push(null);
+      commands.push({id:"settings",label:"管理配置",run:()=>Zotero.Utilities.Internal.openPreferences("zvb-settings")});
+      if(book){
+        if(book.closeContextMenu&&arrow.getAttribute("aria-expanded")==="true")return book.closeContextMenu();
+        book.closeContextMenu?.();
+        book.closeContextMenu=wbHtmlMenu(book,arrow,commands,()=>{
+          book.closeContextMenu=undefined;
+          arrow.setAttribute("aria-expanded","false");
+        },null,true);
+        arrow.setAttribute("aria-expanded","true");
+        return;
+      }
+      if(openVocabularyContextMenu(doc,arrow,commands))return;
+      const {body,close}=layer(doc,"本次使用的 AI 配置");
+      for(const cmd of commands)if(cmd)btnWB(lineWB(body),cmd.label,()=>{close();cmd.run();}).disabled=!!cmd.disabled;
+    });
+    arrow.title="选择本次补全模型";
+  }
+  aiFormsButtonData.set(button,{id,store,beforeSave,arrow});
   syncAIButtons(id);
 }

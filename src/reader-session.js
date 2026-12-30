@@ -29,6 +29,7 @@ function connectReader(reader) {
     }
   };
   const key=event=>{
+    if(highlightHotkey(event,reader._window?.document||doc))return;
     if(paperHotkey(event,reader._window?.document||doc))return;
     if(matchesVocabularyShortcut(event,getPref("deskShortcut"))){event.preventDefault();openDesk();return;}
     onKey(event).catch(report);

@@ -16,3 +16,4 @@
 .zvb-dictionary-markdown :is(td,th){border:1px solid var(--color-border50);text-align:start;padding:4px 6px}
 .zvb-dictionary-markdown :is(hr,th){background:var(--fill-quinary)}
 .zvb-dictionary-markdown hr{height:1px;border:0}
+.zvb-dictionary-markdown p.zvb-ai-source{font-size:.85em;color:GrayText;margin:2px 0 10px;overflow-wrap:anywhere}

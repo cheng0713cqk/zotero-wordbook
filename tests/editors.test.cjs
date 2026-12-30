@@ -94,7 +94,7 @@ test("manual AI completion writes after its button closes and preserves the late
   let resolveRequest,fail=true;
   const win={AbortController,document:{},setTimeout,clearTimeout};
   const {add,wait}=vm.runInNewContext(append+manual+"\n;({add:addAIFormsButton,wait:async()=>{while(aiWorkers)await tick()}})",{
-    running:true,WeakRef,tick:()=>new Promise(setImmediate),getPref:()=>2,Zotero:{getMainWindow:()=>win},offerUndo(){},
+    running:true,aiDefault:()=>({id:"legacy",name:"默认配置",endpoint:"https://example.org",model:"test"}),WeakRef,tick:()=>new Promise(setImmediate),getPref:()=>2,Zotero:{getMainWindow:()=>win},offerUndo(){},
     btnWB:(parent,textContent,click)=>(parent.button={textContent,click,isConnected:true}),isVocabularyBaseForm:x=>!!x,
     parseAIForms:x=>x,requestAIFormsForEntry:()=>fail?Promise.reject(Error("offline")):new Promise(resolve=>resolveRequest=resolve)
   });
@@ -113,7 +113,7 @@ test("manual AI completion writes after its button closes and preserves the late
   entry.baseForm="work manually entered";
   resolveRequest({markdown:"AI forms",candidates:["work"]});
   await wait();
-  assert.equal(entry.forms,"new manual edit\n\nAI forms");
+  assert.match(entry.forms,/^new manual edit\n\n## AI 补全\n\n来自 默认配置 · test · \d{4}-\d{2}-\d{2}\n\nAI forms$/);
   assert.equal(entry.baseForm,"work manually entered");
   assert.equal(entry.word,"working");
   assert.equal(db.entries[1].forms,"untouched");

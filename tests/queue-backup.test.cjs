@@ -33,7 +33,7 @@ test("100 synthetic requests respect concurrency and all complete",async()=>{
   for(let i=0;i<100;i++)auto(i);
   while(pending.length){assert.ok(pending.length<=2);pending.shift()();await tick();}
   assert.equal(log.length,100);assert.equal(api.aiJobs.size,0);
-  assert.ok(store.data.entries.every(e=>e.forms==="forms"));
+  assert.ok(store.data.entries.every(e=>e.forms?.endsWith("\n\nforms")));
 });
 function disk(){
   let now=1700000000000;
@@ -112,6 +112,7 @@ test("expired AI failures release their state, listeners and retry message",asyn
   })}});
   const store=new api.VocabularyStore({read:async()=>sample(api,1)});
   await store.load();
+  Object.assign(api.defaults,{aiEndpoint:"https://example.org",aiModel:"test"});
   api.setup(async()=>{throw Error("offline")},(p,t,click)=>button={isConnected:true,click});
   api.addAIFormsButton({},store,store.data.entries[0],()=>({forms:""}));
   button.click();await tick();
@@ -119,4 +120,91 @@ test("expired AI failures release their state, listeners and retry message",asyn
   expire();
   assert.equal(api.aiJobs.size,0);
   assert.equal(button.textContent,"AI 补全");
+});
+test("legacy login and two profiles sharing an endpoint use separate credentials",async()=>{
+  const rows=[];
+  const logins={
+    searchLoginsAsync:async({httpRealm})=>rows.filter(r=>r.httpRealm===httpRealm),
+    addLoginAsync:r=>rows.push(r),removeLogin:r=>rows.splice(rows.indexOf(r),1),
+    modifyLogin:(a,b)=>rows.splice(rows.indexOf(a),1,b)
+  };
+  const api=sandbox({Services:{logins},Components:{interfaces:{},classes:{
+    "@mozilla.org/login-manager/loginInfo;1":{createInstance:()=>({init(origin,_,httpRealm,username,password){
+      Object.assign(this,{origin,httpRealm,username,password});
+    }})}
+  }}});
+  const url="https://example.org/v1/chat/completions";
+  Object.assign(api.defaults,{aiEndpoint:url,aiModel:"original"});
+  rows.push({httpRealm:url,username:"Wordbook AI",password:"old-secret"});
+  assert.equal((await api.aiSavedLogin(url,api.aiDefault(false).id)).password,"old-secret");
+  assert.equal(await api.aiSavedLogin(url,"b"),undefined);
+  await api.saveAIKey(url,"other-secret","b");
+  await api.saveAIKey(url,"new-secret","b");
+  assert.equal((await api.aiSavedLogin(url,"b")).password,"new-secret");
+  assert.equal(await api.aiSavedLogin(url+"/other","b"),undefined);
+  await api.saveAIKey(url,"","b");
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].password,"old-secret");
+  assert.ok(!JSON.stringify(api.aiProfiles()).includes("secret"));
+});
+
+test("queued jobs keep their model and append every completion to the original forms",async()=>{
+  const {api,store,auto}=queue(3);
+  const items=["cheap","deep","once"].map(id=>({id,name:id,model:id,endpoint:"https://example.org"}));
+  Object.assign(api.defaults,{aiConcurrency:1,aiProfiles:JSON.stringify({items,manual:"deep",auto:"cheap"})});
+  await store.load();
+  await store.update(d=>{d.entries[1].forms="manual";d.entries[1].baseForm="custom";});
+  const calls=[],pending=[];
+  api.setup((w,e,r,s,p)=>new Promise(resolve=>{
+    calls.push(p.id);
+    pending.push(markdown=>resolve({markdown,candidates:["sample"]}));
+  }));
+  const send=p=>api.enqueueAIJob(store,store.data.entries[1],()=>({}),null,null,p);
+  const finish=async value=>{pending.shift()(value);await tick();};
+  auto(0);auto(1);
+  api.defaults.aiProfiles=JSON.stringify({items,manual:"deep",auto:"deep"});
+  await finish("first");await finish("cheap result");
+  send(items[2]);await finish("once result");
+  send();await finish("deep result");
+  send(items[2]);await finish("replacement");
+  assert.deepEqual(calls,["cheap","cheap","once","deep","once"]);
+  const row=store.snapshot().entries[1];
+  assert.match(row.forms,/^manual[\s\S]*cheap result[\s\S]*once result[\s\S]*deep result[\s\S]*replacement$/);
+  assert.equal(row.forms.match(/^## AI 补全$/gm).length,4);
+  assert.equal(row.forms.match(/来自 once · once · /g).length,2);
+  assert.equal(row.baseForm,"custom");
+  assert.equal(row.word,"sample1");
+  assert.ok(!JSON.stringify(row).includes("example.org"));
+});
+
+test("preview results migrate once in chronological order and remain editable",()=>{
+  const api=sandbox(),db=sample(api,2);
+  const row=db.entries[0];
+  row.forms="manual";
+  row.aiResults=[2,1].map(i=>({id:String(i),name:"API"+i,model:"test",time:i,markdown:"## AI 补全\n\nbody"+i}));
+  const parsed=api.parseVocabulary(db);
+  const migrated=parsed.entries[0];
+  assert.match(migrated.forms,/^manual[\s\S]*来自 API1[\s\S]*body1[\s\S]*来自 API2[\s\S]*body2$/);
+  assert.equal(migrated.forms.match(/AI 补全/g).length,2);
+  assert.equal(migrated.aiResults,undefined);
+  assert.equal(api.parseVocabulary(parsed).entries[0].forms,migrated.forms);
+  migrated.forms="edited";
+  assert.equal(api.parseVocabulary(parsed).entries[0].forms,"edited");
+});
+
+test("fresh GLM preset requires a personal key and respects saved choices and deletion",async()=>{
+  const api=sandbox({URL,Services:{logins:{searchLoginsAsync:async()=>[]}}});
+  const p=api.aiDefault(false);
+  assert.equal(p.name,"免费-GLM");
+  assert.equal(p.model,"glm-4.7-flash");
+  assert.equal(api.aiDefault(true).id,p.id);
+  assert.equal(api.defaults.aiAutoForms,false);
+  assert.equal(api.aiProfiles().items.length,1);
+  const endpoint=api.aiEndpointURL(p.endpoint);
+  assert.equal(endpoint,"https://open.bigmodel.cn/api/paas/v4/chat/completions");
+  await assert.rejects(api.requestWordbookAI({},{...p,endpoint}),/智谱 API Key/);
+  api.defaults.aiModel="existing";
+  assert.equal(api.aiDefault(false).model,"existing");
+  api.defaults.aiProfiles=JSON.stringify({items:[],manual:"",auto:""});
+  assert.equal(api.aiDefault(false),undefined);
 });

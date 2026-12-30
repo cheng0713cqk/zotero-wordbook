@@ -89,7 +89,7 @@ function renderPreferences(root){
   }
   function hint(parent,text){n(parent,"small",text);}
   const keyboard=section("快捷键");
-  for(const [key,label] of [["shortcut",tr("收藏快捷键","Save shortcut")],["deskShortcut","打开单词本管理窗口"],["paperShortcut","文献查词"]]){
+  for(const [key,label] of [["shortcut",tr("收藏快捷键","Save shortcut")],["deskShortcut","打开单词本管理窗口"],["paperShortcut","文献查词"],["highlightShortcut","生词高亮开关"]]){
     const input=inputWB(row(keyboard,label),"text",getPref(key));
     bindWordbookShortcut(input,key);
     watch(key,()=>{input.value=displayWordbookShortcut(getPref(key));});
@@ -322,73 +322,22 @@ function renderPreferences(root){
   b(reviewActions,"导出全部 Anki 卡片",()=>saveVocabularyAnki(doc,getVocabularyStore().snapshot()));
 
   const ai=section("AI 词形补全");
-  const endpointInput=inputWB(row(ai,"API 地址"),"url",getPref("aiEndpoint"),value=>{
-    try {
-      const address=value.trim();
-      if(address)aiEndpointURL(address);
-      write("aiEndpoint",address);
-      aiStatus.textContent="";
-    } catch(error) {
-      aiStatus.textContent=error.message+" 地址未保存，请修改或清空。";
-    }
-  });
-  endpointInput.placeholder="https://api.example.com/v1";
-  watch("aiEndpoint",()=>{endpointInput.value=getPref("aiEndpoint");});
-  const modelInput=inputWB(row(ai,"模型"),"text",getPref("aiModel"),value=>write("aiModel",value.trim()));
-  modelInput.placeholder="服务商提供的模型名称";
-  watch("aiModel",()=>{modelInput.value=getPref("aiModel");});
-  const keyInput=inputWB(row(ai,"API Key"),"password","");
-  keyInput.autocomplete="off";
-  keyInput.placeholder="输入新 Key 或沿用已保存的 Key";
-  toggle(ai,"同时发送词条释义作为上下文","aiIncludeMeaning");
-  number(ai,"AI 并发请求数（1–4）","aiConcurrency",1,4).addEventListener("change",pumpAIJobs);
-  hint(ai,"手动补全优先。点击等待中的按钮可取消排队。");
+  const disposeProfiles=renderAIProfiles(ai,{row,hint,write,watch});
+  n(ai,"h4","补全选项");
   const autoForms=toggle(ai,"收藏新词后自动补全词形","aiAutoForms");
   const autoRename=toggle(ai,"原形不同时自动改为原形并重新查词","aiAutoRename");
+  autoRename.parentNode.style.paddingLeft="20px";
   const updateAutoRename=()=>{autoRename.disabled=!getPref("aiAutoForms");};
   autoForms.addEventListener("change",updateAutoRename);
   watch("aiAutoForms",updateAutoRename);
   updateAutoRename();
-  hint(ai,"自动补全会在新词收藏后直接追加 AI 结果。自动更换只处理刚收藏的新词，已有词条和已存在的原形词条照常保留。");
-  hint(ai,"使用兼容 Chat Completions 的接口。Key 按 API 地址保存在本机密码管理器。连接测试使用固定测试文本。");
-  const aiTools=lineWB(ai),aiStatus=n(ai,"p");
-  aiStatus.setAttribute("role","status");
-  function configureAI(label,perform){
-    const button=b(aiTools,label,async()=>{
-      const controls=[...aiTools.querySelectorAll("button")];
-      if(button.disabled)return;
-      for(const control of controls)control.disabled=true;
-      aiStatus.textContent="处理中…";
-      try{
-        const endpoint=aiEndpointURL(endpointInput.value);
-        aiStatus.textContent=await perform(endpoint);
-      }catch(error){
-        aiStatus.textContent=error.message;
-      }finally{
-        for(const control of controls)control.disabled=false;
-      }
-    });
-    return button;
-  }
-  configureAI("保存 Key",async endpoint=>{
-    const key=keyInput.value.trim();
-    if(!key)return "请输入要保存的 Key。";
-    try{await saveAIKey(endpoint,key);}catch{throw new Error("无法保存 Key，请检查本机密码管理器。");}
-    keyInput.value="";
-    return "Key 已保存。";
-  });
-  configureAI("清除已保存的 Key",async endpoint=>{
-    if(!Services.prompt.confirm(win,"清除 API Key","清除当前 API 地址保存的 Key？"))return "";
-    try{await saveAIKey(endpoint,"");}catch{throw new Error("无法清除已保存的 Key。");}
-    keyInput.value="";
-    return "已清除当前地址的 Key。";
-  });
-  configureAI("测试连接",async endpoint=>{
-    await requestWordbookAI(win,{endpoint,model:modelInput.value,key:keyInput.value.trim(),
-      messages:[{role:"user",content:"Reply with OK."}]});
-    return "连接测试成功。";
-  });
-
+  toggle(ai,"发送词条释义作为上下文","aiIncludeMeaning");
+  number(ai,"并发请求数（1–4）","aiConcurrency",1,4).addEventListener("change",pumpAIJobs);
+  const help=n(ai,"details",null,"margin-top:16px");
+  n(help,"summary","使用说明及隐私提示","cursor:pointer;font-size:13px;color:GrayText");
+  hint(help,"手动补全优先。点击等待中的按钮可取消排队。");
+  hint(help,"自动补全会在新词收藏后直接追加 AI 结果。自动更换只处理刚收藏的新词，已有词条和已存在的原形词条照常保留。");
+  hint(help,"使用兼容 Chat Completions 的接口。Key 按配置和地址保存在本机密码管理器，复制配置不会复制 Key。测试连接使用固定文本。");
   const trash=section("回收站");
   const trashCount=n(trash,"p");
   const trashStore=getVocabularyStore();
@@ -448,6 +397,7 @@ function renderPreferences(root){
   function dispose(){
     if(!active)return;
     active=false;
+    disposeProfiles();
     detachObserver.disconnect();
     unsubscribeTrash();
     unsubscribePrefs();
@@ -458,4 +408,187 @@ function renderPreferences(root){
   detachObserver.observe(doc.documentElement,{childList:true,subtree:true});
   win.addEventListener("unload",dispose,{once:true});
   preferencePages.set(root,dispose);
+}
+
+function renderAIProfiles(ai,{row,hint,write,watch}){
+  const n=nodeWB,b=btnWB,doc=ai.ownerDocument,win=doc.defaultView;
+  const profilesPanel=n(ai,"div");
+  let closeProfileMenu,closeProfileEditor;
+  function profileMenu(anchor,commands){
+    if(anchor.getAttribute("aria-expanded")==="true")return closeProfileMenu?.();
+    closeProfileMenu?.();
+    const menu=n(doc.body||doc.documentElement,"div",null,"position:fixed;z-index:2147483646;display:grid;padding:5px;border:1px solid #8884;border-radius:9px;background:Canvas;color:CanvasText;box-shadow:0 6px 22px #0002;overflow:auto;max-height:90vh;min-width:155px");
+    menu.setAttribute("role","menu");
+    anchor.setAttribute("aria-expanded","true");
+    function outside(e){if(!menu.contains(e.target)&&!anchor.contains(e.target))close();}
+    function close(){
+      menu.remove();
+      anchor.setAttribute("aria-expanded","false");
+      doc.removeEventListener("pointerdown",outside,true);
+      doc.removeEventListener("focusin",outside);
+      win.removeEventListener("blur",close);
+      win.removeEventListener("resize",close);
+      closeProfileMenu=null;
+    }
+    closeProfileMenu=close;
+    for(const [label,run] of commands){
+      const button=b(menu,label,()=>{close();return run();});
+      button.setAttribute("role","menuitem");
+      Object.assign(button.style,{textAlign:"start",border:"0",background:"transparent",padding:"7px 12px"});
+      if(label==="删除配置")button.style.color="var(--accent-red,#d33)";
+      button.onmouseenter=()=>button.style.background="#8882";
+      button.onmouseleave=()=>button.style.background="transparent";
+    }
+    menu.onkeydown=e=>{
+      if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();anchor.focus();return;}
+      const buttons=Array.from(menu.children);
+      const index=wbMenuIndex(e.key,buttons.length,buttons.indexOf(doc.activeElement));
+      if(index!==undefined){e.preventDefault();buttons[index].focus();}
+    };
+    const r=anchor.getBoundingClientRect();
+    menu.style.left=Math.max(4,r.right-menu.offsetWidth)+"px";
+    menu.style.top=Math.max(4,r.bottom+menu.offsetHeight+8>win.innerHeight?r.top-menu.offsetHeight-4:r.bottom+4)+"px";
+    doc.addEventListener("pointerdown",outside,true);
+    doc.addEventListener("focusin",outside);
+    win.addEventListener("blur",close);
+    win.addEventListener("resize",close);
+    menu.firstElementChild.focus({preventScroll:true});
+  }
+  function renderProfiles(){
+    closeProfileMenu?.();
+    profilesPanel.replaceChildren();
+    const data=aiProfiles(),items=data.items;
+    function commit(){
+      write("aiProfiles",JSON.stringify(data));
+      renderProfiles();
+    }
+    function edit(original,copy=false){
+      closeProfileEditor?.();
+      const existing=original&&!copy;
+      const {body:form,close}=layer(doc,copy?"复制配置":existing?"编辑配置":"添加配置");
+      closeProfileEditor=close;
+      close.after=()=>{closeProfileEditor=null;};
+      form.className="zvb-prefs";
+      form.style.display="block";
+      const id=existing?original.id:win.crypto.randomUUID();
+      const name=inputWB(row(form,"配置名称"),"text",(original?.name||"")+(copy?" 副本":""));
+      const address=inputWB(row(form,"API 地址"),"url",original?.endpoint);
+      address.placeholder="https://api.example.com/v1";
+      const model=inputWB(row(form,"模型"),"text",original?.model);
+      const key=inputWB(row(form,"API Key"),"password","");
+      for(const input of [name,address,model,key])Object.assign(input.style,{width:"58%",minWidth:"0"});
+      key.autocomplete="off";
+      key.placeholder=existing&&id==="glm-flash"?"填写自己的 Key，已保存可留空":existing?"留空沿用同地址的 Key":"单独填写 Key";
+      name.maxLength=100;model.maxLength=256;
+      const actions=lineWB(form),status=n(form,"small");
+      status.setAttribute("role","status");
+      const old=existing&&original.endpoint?aiEndpointURL(original.endpoint):null;
+      function action(label,fn){
+        b(actions,label,async()=>{
+          const inputs=form.querySelectorAll("input,button");
+          for(const el of inputs)el.disabled=true;
+          status.textContent="处理中…";
+          try{status.textContent=await fn()||"";}
+          catch(error){status.textContent=error.message;}
+          finally{for(const el of inputs)el.disabled=false;}
+        });
+      }
+      action("保存配置",async()=>{
+        const endpoint=aiEndpointURL(address.value);
+        const entry={id,name:name.value.trim(),endpoint,model:model.value.trim()};
+        if(!entry.name||!entry.model)return "请填写配置名称和模型。";
+        if(items.some(p=>p.id!==id&&p.name===entry.name))return "配置名称已存在。";
+        if(old&&old!==endpoint&&!Services.prompt.confirm(win,"更改地址","将清除旧地址的 Key。新地址需要重新填写 Key，继续吗？"))return "未保存";
+        if(key.value.trim())await saveAIKey(endpoint,key.value.trim(),id);
+        if(old&&old!==endpoint)await saveAIKey(old,"",id);
+        if(existing)Object.assign(original,entry);
+        else items.push(entry);
+        if(!data.manual)data.manual=id;
+        if(!data.auto)data.auto=id;
+        commit();
+        close();
+      });
+      action("测试连接",async()=>{
+        await requestWordbookAI(win,{id,endpoint:aiEndpointURL(address.value),model:model.value,key:key.value.trim(),
+          messages:[{role:"user",content:"Reply with OK."}]});
+        return "连接测试成功。";
+      });
+      if(old)action("清除 Key",async()=>{
+        if(!Services.prompt.confirm(win,"清除 Key","清除该配置已保存的 Key？"))return;
+        await saveAIKey(old,"",id);
+        key.value="";
+        return "已清除 Key。";
+      });
+      b(actions,"取消",close);
+      hint(form,"复制配置时需重新填写 Key。测试连接会发送固定文本。");
+      name.focus();
+    }
+    const head=lineWB(profilesPanel);
+    n(head,"strong","API 配置","flex:1");
+    b(head,"＋ 添加",()=>edit());
+    const list=n(profilesPanel,"div",null,"border:1px solid #8884;border-radius:10px;overflow:hidden;margin:8px 0 18px");
+    if(!items.length)n(list,"small","暂无配置，点击上方「添加」开始。","padding:8px");
+    const status=n(profilesPanel,"small");
+    status.setAttribute("role","status");
+    function setDefault(key,id){data[key]=id;commit();}
+    async function testProfile(p){
+      status.textContent="正在测试「"+p.name+"」…";
+      try{
+        await requestWordbookAI(win,{id:p.id,model:p.model,endpoint:aiEndpointURL(p.endpoint),
+          messages:[{role:"user",content:"Reply with OK."}]});
+        status.textContent="「"+p.name+"」连接成功";
+      }catch(error){status.textContent=p.name+" · "+error.message;}
+    }
+    let dragged;
+    function move(from,to){
+      if(from===to||from==null)return;
+      data.items=reorderWB(items,from,to);
+      commit();
+    }
+    items.forEach((p,i)=>{
+      const bar=n(list,"div",null,"display:flex;align-items:center;gap:8px;min-height:68px;padding:12px 10px;"+(i?"border-top:1px solid #8883":""));
+      const grip=n(bar,"span","⠿","color:GrayText;cursor:grab;user-select:none;font-size:18px");
+      grip.title="拖动排序，也可聚焦后按上下方向键";
+      grip.tabIndex=0;
+      grip.draggable=true;
+      grip.ondragstart=e=>{dragged=i;e.dataTransfer.setData("text/plain",p.name);};
+      grip.ondragend=()=>{dragged=null;for(const el of list.children)el.style.background="";};
+      grip.onkeydown=e=>{
+        if(!["ArrowDown","ArrowUp"].includes(e.key))return;
+        e.preventDefault();
+        const next=i+(e.key==="ArrowDown"?1:-1);
+        if(items[next]){move(i,next);profilesPanel.querySelectorAll("[draggable=true]")[next]?.focus();}
+      };
+      bar.ondragover=e=>{if(dragged!=null){e.preventDefault();bar.style.background="#3974db18";}};
+      bar.ondragleave=()=>{bar.style.background="";};
+      bar.ondrop=e=>{e.preventDefault();bar.style.background="";move(dragged,i);};
+      const main=b(bar,"",()=>edit(p));
+      Object.assign(main.style,{flex:"1",minWidth:"0",textAlign:"start",background:"transparent",border:"0",padding:"0",height:"auto",maxHeight:"none",lineHeight:"1.4",display:"block",overflowWrap:"anywhere",whiteSpace:"normal"});
+      n(main,"strong",p.name,"display:block;font-size:15px;font-weight:600");
+      n(main,"span",p.model||"点击设置 API 和模型","display:block;color:GrayText;font-size:13px;margin-top:4px");
+      for(const [key,text,color,bg] of [["manual","手动","#2361cc","#e2edff"],["auto","自动","#147147","#ddf5e9"]]){
+        if(data[key]===p.id)n(bar,"span",text,"font-size:12px;white-space:nowrap;border-radius:5px;padding:2px 6px;color:"+color+";background:"+bg);
+      }
+      const more=b(bar,"⋯",showActions);
+      bar.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();showActions();};
+      function showActions(){profileMenu(more,[
+        ["编辑配置",()=>edit(p)],["测试连接",()=>testProfile(p)],["复制配置",()=>edit(p,true)],
+        [(data.manual===p.id?"✓ ":"")+"设为手动默认",()=>setDefault("manual",p.id)],[(data.auto===p.id?"✓ ":"")+"设为自动默认",()=>setDefault("auto",p.id)],
+        ["删除配置",remove]
+      ]);}
+      more.title=p.name+" · 更多操作";
+      more.setAttribute("aria-haspopup","menu");
+      async function remove(){
+        if(!Services.prompt.confirm(win,"删除配置","删除「"+p.name+"」和对应 Key？历史结果保留，默认配置将顺延至首项。"))return;
+        if(p.endpoint)await saveAIKey(aiEndpointURL(p.endpoint),"",p.id);
+        items.splice(i,1);
+        for(const field of ["manual","auto"])if(data[field]===p.id)data[field]=items[0]?.id||"";
+        commit();
+      }
+    });
+
+  }
+  renderProfiles();
+  watch("aiProfiles",renderProfiles);
+  return ()=>{closeProfileMenu?.();closeProfileEditor?.();};
 }

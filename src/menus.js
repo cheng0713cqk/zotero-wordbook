@@ -41,7 +41,7 @@ function openVocabularyContextMenu(doc,anchor,commands,point,onClose){
     return ()=>finish(true);
   }catch{finish(true);}
 }
-function wbHtmlMenu(book,anchor,commands,onClose,point){
+function wbHtmlMenu(book,anchor,commands,onClose,point,models=false){
   const doc=book.doc;
   const menu=book.region("zvb-detail-menu","menu",vt("word-actions"));
   const allowed=[];
@@ -64,13 +64,18 @@ function wbHtmlMenu(book,anchor,commands,onClose,point){
       menu.append(sep);
       continue;
     }
-    const button=book.button(command.id,symbols[command.id],event=>{
+    const button=book.button(models?"forms":command.id,models?null:symbols[command.id],event=>{
       event.stopPropagation();
       if(closed||command.disabled)return;
       close();
       anchor.focus({preventScroll:true});
       command.run();
     },true);
+    if(models){
+      button.textContent=command.label;
+      book.label(button,command.label);
+      Object.assign(button.style,{whiteSpace:"normal",overflowWrap:"anywhere",textAlign:"start"});
+    }
     button.disabled=!!command.disabled;
     button.setAttribute("role","menuitem");
     if(!button.disabled)allowed.push(button);
@@ -87,6 +92,7 @@ function wbHtmlMenu(book,anchor,commands,onClose,point){
   const root=book.root;
   const bounds=root.getBoundingClientRect(),target=anchor.getBoundingClientRect();
   Object.assign(menu.style,{top:"0px",left:"0px",right:"auto",maxWidth:"calc(100% - 8px)",maxHeight:"calc(100% - 8px)"});
+  if(models)Object.assign(menu.style,{width:"300px",overflowY:"auto"});
   root.append(menu);
   const {width,height}=menu.getBoundingClientRect();
   const x=point?.x??target.right-width,y=point?.y??target.bottom+4;

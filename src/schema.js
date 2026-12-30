@@ -53,7 +53,22 @@ function validateVocabularyEntries(rows) {
     wbCheck(typeof edited==="boolean" && typeof mastered==="boolean" && Array.isArray(sources) && sources.length,"entry");
     if (resolvedLanguage!==undefined) wbCheck(resolvedLanguage && text3(resolvedLanguage,64),"entry");
     if (item.note!==undefined) wbCheck(text3(item.note,10000),"entry");
-    if (item.forms!==undefined) wbCheck(text3(item.forms,100000),"forms");
+    if(item.forms!==undefined)wbCheck(typeof item.forms==="string","forms");
+    if(item.aiResults!==undefined){
+      wbCheck(Array.isArray(item.aiResults),"AI results");
+      const profiles=new Set();
+      for(const result of item.aiResults){
+        wbCheck(record(result)&&text3(result.id,128)&&result.id&&!profiles.has(result.id)
+          &&text3(result.name,100)&&text3(result.model,256)&&text3(result.markdown,100000)&&integer(result.time),"AI result");
+        profiles.add(result.id);
+      }
+      // The preview build kept the most recent result first. Fold once on load.
+      if(item.aiResults.length){
+        const initial=item.forms??vocabularyEntryReading(item).forms;
+        item.forms=item.aiResults.reverse().reduce(joinAIForms,initial);
+      }
+      delete item.aiResults;
+    }
     if (baseForm!==undefined && baseForm!=="") wbCheck(isVocabularyBaseForm(baseForm),"base form");
     used.add(id);
     wbCheckSources(sources);

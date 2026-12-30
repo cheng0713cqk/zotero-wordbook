@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "单词本 · Wordbook",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "阅读时收藏单词和短语，按论文管理语境、词形、笔记与复习进度。",
   "author": "cheng0713cqk",
   "homepage_url": "https://github.com/cheng0713cqk/zotero-wordbook#readme",

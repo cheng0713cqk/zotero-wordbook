@@ -19,6 +19,7 @@ const wbPanelSettings={
       const label=row(parent,vt(key));
       const check=this.wbNode("input");
       check.type="checkbox";
+      check.dataset.setting=key;
       check.checked=this.actions.setting(key);
       if(key==="autoCollect"&&!Zotero.PDFTranslate?.api?.translate){
         check.disabled=true;

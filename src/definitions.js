@@ -52,6 +52,18 @@ function renderDictionaryMarkdown(target, value) {
   }
   walk(wbMarkdown.parse(value,{}));
   target.classList.add("zvb-dictionary-markdown");
+  for(const heading of tree.querySelectorAll?.("h1,h2")||[]){
+    const source=heading.nextElementSibling;
+    if(heading.textContent==="AI 补全"&&source?.localName==="p"&&source.textContent.startsWith("来自 ")){
+      // Keep preview-build headings consistent without rewriting editable notes.
+      if(heading.localName==="h1"&&/ · \d{4}-\d{2}-\d{2}$/.test(source.textContent)){
+        const title=make("h2");
+        title.textContent=heading.textContent;
+        heading.replaceWith(title);
+      }
+      source.classList.add("zvb-ai-source");
+    }
+  }
   target.replaceChildren(tree);
   wbMarkdownCache.set(target,value);
 }

@@ -7,7 +7,7 @@ function sandbox(extra={}){
     return {VocabularyStore,wordbookDisk,collectWord,parseVocabulary,vocabularyView,tagFiltered,activeVocabularyRelations,
       vocabularyGraphData,removeVocabularyEntries,restoreVocabularyEntries,defaults,aiJobs,clearAIJobs,
       setup:(fetcher,button)=>{requestAIFormsForEntry=fetcher;parseAIForms=x=>x;btnWB=button;offerUndo=()=>{};},
-      addAIFormsButton,queueAutoAIForms,enqueueAIJob};
+      aiProfiles,aiDefault,aiEndpointURL,requestWordbookAI,aiSavedLogin,saveAIKey,addAIFormsButton,queueAutoAIForms,enqueueAIJob};
   })()`,{Zotero:{logError(){},locale:"zh",Prefs:{get(){}},getMainWindow:()=>({AbortController,document:{},setTimeout,clearTimeout})},
     Services:{},PathUtils:{join:require('node:path').join,filename:require('node:path').basename},...extra});
 }

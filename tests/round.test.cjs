@@ -7,10 +7,10 @@ const Zotero={locale:"zh-CN",Prefs:{
   registerObserver(k,fn){const obj={k,fn};listeners.add(obj);return obj;},
   unregisterObserver(token){listeners.delete(token);}
 }};
-function api(){
-  const names="bindWordRelationDrop,moveVocabularyRelation,editVocabularyRelation,setVocabularyMastered,validateTags,VocabularyNotebook,collectWord,findVocabularyEntry,normalizeVocabularyLanguage,snapshotPosition,vocabularyTerm,vocabularyTextMatches,exportVocabularyForAnki,removeVocabularyEntries,restoreVocabularyEntries,deleteVocabularyTrash,addVocabularyRelation,removeVocabularyRelation,activeVocabularyRelations,VocabularyStore,openVocabularyContextMenu,bindWordbookShortcut,matchesVocabularyShortcut";
+function api(setup=""){
+  const names="hoverFormsSummary,highlightHotkey,getPref,renderAIProfiles,addAIFormsButton,defaults,bindWordRelationDrop,moveVocabularyRelation,editVocabularyRelation,setVocabularyMastered,validateTags,VocabularyNotebook,collectWord,findVocabularyEntry,normalizeVocabularyLanguage,snapshotPosition,vocabularyTerm,vocabularyTextMatches,exportVocabularyForAnki,removeVocabularyEntries,restoreVocabularyEntries,deleteVocabularyTrash,addVocabularyRelation,removeVocabularyRelation,activeVocabularyRelations,VocabularyStore,openVocabularyContextMenu,bindWordbookShortcut,matchesVocabularyShortcut";
   const js=order.slice(0,-1).map(key=>parts.get(key)).join("\n");
-  const script=js.replace("return {start,stop,attach:","return {"+names+",start,stop,attach:");
+  const script=js.replace("return {start,stop,attach:",setup+"return {"+names+",start,stop,attach:");
   return vm.runInNewContext('(function(){"use strict";\n'+script+"\n})()",{
     Zotero,Services:{prompt:{alert:()=>alerts.push(1)}},setTimeout,clearTimeout,URL
   });
@@ -273,4 +273,78 @@ test("drop position is local, note and type shared",async()=>{
   assert.equal(links(c)[1].link.note,"test");
   assert.equal(links(c)[1].link.type,"custom");
   await assert.rejects(fresh.addVocabularyRelation(store,c,a,"custom"),/同类型/);
+});
+
+test("sidebar model arrow uses HTML and immediately submits the chosen profile once",async()=>{
+  const app=api("enqueueAIJob=(store,e,r,b,i,p)=>store.push(p.id);");
+  const doc=mockDoc(),root=doc.documentElement,tools=doc.createXULElement("div");
+  const book=Object.assign(Object.create(app.VocabularyNotebook.prototype),{doc,root});
+  const items=["basic","advanced"].map(id=>({id,name:id,model:id,endpoint:"https://example.org"}));
+  app.defaults.aiProfiles=JSON.stringify({items,manual:"basic",auto:"basic"});
+  const calls=[];
+  app.addAIFormsButton(tools,calls,{id:"test"},null,null,book);
+  tools.children[1].click();
+  await new Promise(setImmediate);
+  const choice=root.children[0].children[1];
+  assert.match(choice.textContent,/advanced/);
+  choice.click();choice.click();
+  tools.children[0].click();
+  await new Promise(setImmediate);
+  assert.deepEqual(calls,["advanced","basic"]);
+});
+
+test("AI settings reorder, select defaults via menu, and save from dialog",async()=>{
+  const app=api(),doc=mockDoc(),root=doc.documentElement;
+  const items=["basic","advanced"].map(id=>({id,name:id,model:id,endpoint:"https://example.org"}));
+  app.defaults.aiProfiles=JSON.stringify({items,manual:"basic",auto:"advanced"});
+  const read=()=>JSON.parse(app.defaults.aiProfiles);
+  const dispose=app.renderAIProfiles(root,{row:p=>p,hint(){},watch(){},write:(key,v)=>app.defaults[key]=v});
+  const flush=()=>new Promise(setImmediate);
+  const click=async text=>{root.querySelectorAll("button").find(el=>el.textContent===text).click();await flush();};
+  const bars=()=>root.children[0].children[1].children;
+  bars()[1].children[0].ondragstart({dataTransfer:{setData(){}}});
+  bars()[0].ondrop({preventDefault(){}});
+  assert.equal(read().items[0].id,"advanced");
+  await click("⋯");
+  await click("设为手动默认");
+  assert.equal(read().manual,"advanced");
+  assert.equal(read().auto,"advanced");
+  assert.deepEqual(bars()[0].children.slice(2,4).map(n=>n.textContent),["手动","自动"]);
+  assert.equal(root.querySelectorAll("select").length,0);
+  bars()[0].oncontextmenu({preventDefault(){},stopPropagation(){}});
+  const checked=root.querySelectorAll("button").filter(el=>el.textContent?.startsWith("✓"));
+  assert.equal(checked.length,2);
+  await click("编辑配置");
+  root.querySelector("input").value="premium";
+  await click("保存配置");
+  assert.equal(read().items[0].name,"premium");
+  assert.equal(root.querySelectorAll("input").length,0);
+  dispose();
+});
+
+test("hover shows inflections without AI attribution or extended explanations",()=>{
+  const forms=["## AI 补全","来自 Example · Model · 2026-12-29","### 原形","- **exhibit**（展示）",
+    "### 词形变化","- 复数：**exhibits**（展品）","- 过去式：**exhibited**",
+    "### 词根与构词","- **hidden**","### 补充说明","- hidden"].join("\n\n");
+  const summary=fresh.hoverFormsSummary({forms,baseForm:"exhibit"},"");
+  assert.equal(summary,"原形：exhibit · 复数：exhibits · 过去式：exhibited");
+  assert.equal(fresh.hoverFormsSummary({forms:"**复数** exhibits"},""),"复数 exhibits");
+  assert.equal(fresh.hoverFormsSummary({forms:"## AI 补全"},""),"");
+});
+test("highlight hotkey toggles only word marks, honors custom bindings and clearing",()=>{
+  const doc=mockDoc(),input=doc.createXULElement("input");
+  const event={key:"h",altKey:true,shiftKey:true,preventDefault(){},stopPropagation(){}};
+  const before=fresh.getPref("vocabulary.markWords");
+  assert.ok(fresh.highlightHotkey(event,doc));
+  assert.equal(fresh.getPref("vocabulary.markWords"),!before);
+  assert.equal(fresh.highlightHotkey({...event,repeat:true},doc),false);
+  fresh.bindWordbookShortcut(input,"highlightShortcut");
+  press(input,"b",{altKey:true,shiftKey:true});
+  assert.equal(input.value,"Alt + Shift + H");
+  press(input,"k",{ctrlKey:true});
+  assert.equal(fresh.highlightHotkey(event,doc),false);
+  assert.ok(fresh.highlightHotkey({...event,key:"k",altKey:false,shiftKey:false,ctrlKey:true},doc));
+  assert.equal(fresh.getPref("vocabulary.markWords"),before);
+  press(input,"Backspace");assert.equal(input.value,"");
+  press(input,"Delete");
 });

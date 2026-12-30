@@ -122,8 +122,21 @@ function bindHover(win,markers){
     card.append(styles,header,audio.message);
     audio.update(entry.id,true);
       readTags(card,entry,getVocabularyStore().data);
-      for(const [label,value] of [["",meaning||tr("待补充释义","Pending")],[vt("forms"),entry.forms??vocabularyReadingContent(entry.word,meaning).forms],[vt("notes"),entry.note]]){
-        if(value)card.append(el(doc,"div","",(label?label+" · ":"")+dictionaryMarkdownPreview(value).slice(0,150)));
+      card.append(el(doc,"div","",dictionaryMarkdownPreview(meaning||tr("待补充释义","Pending")).slice(0,150)));
+      const forms=hoverFormsSummary(entry,meaning);
+      const note=entry.note&&dictionaryMarkdownPreview(entry.note,true);
+      if(forms||note){
+        const extra=el(doc,"div");
+        extra.style.cssText="margin:8px 0;padding:0 0 8px;border-block:1px solid #8884";
+        for(const [label,value] of [[vt("forms"),forms],[vt("notes"),note]]){
+          if(!value)continue;
+          const title=el(doc,"div","",label);
+          title.style.cssText="font:600 12px/1.5 system-ui;color:GrayText;margin:7px 0 2px";
+          const body=el(doc,"div","",value);
+          body.style.cssText="font:13px/1.5 system-ui;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;max-height:4.5em";
+          extra.append(title,body);
+        }
+        card.append(extra);
       }
       card.append(el(doc,"small","",tr("收藏出处 ","Sources ")+entry.sources.length+" · "+tr("涉及文献 ","Documents ")+new Set(entry.sources.map(s=>s.libraryID+"/"+s.attachmentKey)).size));
       const actions=el(doc,"div");
@@ -206,3 +219,27 @@ function appendStats(book,host){
   };
 }
 
+
+function hoverFormsSummary(entry,meaning){
+  const raw=entry.forms??vocabularyEntryReading(entry,meaning).forms??"";
+  const parts=new Set();
+  if(entry.baseForm)parts.add("原形："+entry.baseForm);
+  let section="";
+  for(const line of raw.split(/\r?\n/)){
+    const text=line.trim();
+    if(!text)continue;
+    const header=/^#{1,6}\s+(.+)$/.exec(text);
+    if(header){section=header[1].trim();continue;}
+    if(/^来自 .* · .* · \d{4}-\d{2}-\d{2}$/.test(text)||/^(AI 补全|派生词|词根|补充说明|相关派生词)/.test(section))continue;
+    const form=section==="原形"||section==="词形变化"?/\*\*([^*]+)\*\*/.exec(text):null;
+    let value=dictionaryMarkdownPreview(form?text.slice(0,form.index+form[0].length):text,true).replace(/： +/g,"：");
+    if(!value)continue;
+    if(section==="原形"){
+      if(entry.baseForm)continue;
+      if(!/^原形[：:]/.test(value))value="原形："+value;
+    }
+    parts.add(value);
+    if(parts.size>=10)break;
+  }
+  return [...parts].join(" · ");
+}

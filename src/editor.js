@@ -75,7 +75,7 @@ const wbEditorMethods={
           beforeSave,renameHost:actions,itemID:this.actions.reader?.()?.itemID,
           afterSave:newId=>{if(this.alive && !this.review && (!this.selected||this.selected===item.id))this.show(newId);}
         });
-        addAIFormsButton(actions,this.store,item,readingFor,beforeSave);
+        addAIFormsButton(actions,this.store,item,readingFor,beforeSave,this);
       }
       this.wbOpenField(item,panel,forms?"forms":"note",reading.forms);
     };
@@ -114,7 +114,8 @@ const wbEditorMethods={
     preview.setAttribute("aria-label",vt("edit-"+field));
     Object.assign(input.dataset,{field,entryId:id});
     input.setAttribute("aria-label",vt(field==="note"?"notes":"forms"));
-    Object.assign(input,{rows:3,hidden:true,maxLength:field==="note"?10000:100000,placeholder:preview.dataset.placeholder});
+    Object.assign(input,{rows:3,hidden:true,placeholder:preview.dataset.placeholder});
+    if(field==="note")input.maxLength=10000;
     panel.append(preview,input,meta);
     let width,closed=false;
     const refresh=()=>{

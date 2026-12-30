@@ -231,7 +231,12 @@ class VocabularyNotebook {
     on(this.doc,"pointerdown",outside,true);
     on(this.doc,"focusin",outside);
     on(this.doc.defaultView,"blur",()=>this.closeSettings());
-    this.releases.push(observeWordbookPrefs(["tagMode",...Object.values(reviewShortcutKeys)],key=>{
+    this.releases.push(observeWordbookPrefs(["tagMode","vocabulary.markWords",...Object.values(reviewShortcutKeys)],key=>{
+      if(key==="vocabulary.markWords"){
+        const check=this.settings.querySelector('[data-setting="markWords"]');
+        if(check)check.checked=getPref(key);
+        return;
+      }
       if(key==="tagMode"){
         const select=this.settings.querySelector('[data-setting="tagMode"]');
         if(select)select.value=String(getPref(key));

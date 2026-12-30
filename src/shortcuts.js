@@ -1,6 +1,6 @@
 const reviewShortcutKeys={reveal:"reviewReveal",again:"reviewAgain",remembered:"reviewRemembered"};
 const wbModifiers=["Ctrl","Meta","Alt","Shift"];
-const wbShortcutNames=["shortcut","deskShortcut","paperShortcut",...Object.values(reviewShortcutKeys)];
+const wbShortcutNames=["shortcut","deskShortcut","paperShortcut","highlightShortcut",...Object.values(reviewShortcutKeys)];
 function displayWordbookShortcut(value){
   const symbols={ArrowUp:"↑",ArrowDown:"↓",ArrowLeft:"←",ArrowRight:"→",Space:tr("空格","Space")};
   return (value||"").split(" + ").map(name=>symbols[name]??name).join(" + ");
@@ -91,4 +91,22 @@ function wbPanelKey(book,e){
   if(action==="back")book.back();
   else if(action==="reveal"){book.review.revealed=true;book.render();}
   else book.rate(action==="remembered");
+}
+
+function highlightHotkey(event,doc){
+  if(!matchesVocabularyShortcut(event,getPref("highlightShortcut")))return false;
+  // Respect shortcuts already assigned before this default was introduced.
+  if(wbShortcutNames.some(key=>key!=="highlightShortcut"&&matchesVocabularyShortcut(event,getPref(key))))return false;
+  event.preventDefault();
+  event.stopPropagation();
+  const enabled=!getPref("vocabulary.markWords");
+  setPref("vocabulary.markWords",enabled);
+  doc.getElementById("zvb-highlight-toast")?.remove();
+  const message=el(doc,"div","",enabled?tr("已开启生词高亮","Word highlights on"):tr("已关闭生词高亮","Word highlights off"));
+  message.id="zvb-highlight-toast";
+  message.setAttribute("role","status");
+  message.style.cssText="position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#202630ed;color:white;font:14px system-ui;padding:8px 16px;border-radius:8px;z-index:2147483647;pointer-events:none";
+  (doc.body||doc.documentElement).append(message);
+  setTimeout(()=>message.remove(),1500);
+  return true;
 }
